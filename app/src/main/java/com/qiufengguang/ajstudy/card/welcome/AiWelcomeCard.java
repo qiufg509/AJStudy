@@ -18,50 +18,28 @@ import com.qiufengguang.ajstudy.data.base.BaseCardBean;
 import com.qiufengguang.ajstudy.data.model.ChatMessage;
 import com.qiufengguang.ajstudy.databinding.CardAiWelcomeBinding;
 
-import java.lang.ref.WeakReference;
-
 /**
- * Ai欢迎卡片
+ * Ai欢迎卡片 - 业务控制器
+ * [架构优化]：控制器模式，处理 Lottie 动画与预设消息点击
  *
  * @author qiufengguang
  * @since 2026/3/29 1:34
  */
 public class AiWelcomeCard extends Card {
-    /**
-     * 卡片唯一id
-     */
     public static final int LAYOUT_ID = 24;
 
-    private WeakReference<CardAiWelcomeBinding> bindingRef;
-
+    private final CardAiWelcomeBinding binding;
     private OnItemClickListener<BaseCardBean> listener;
 
-    private AiWelcomeCard() {
+    public AiWelcomeCard(@NonNull CardAiWelcomeBinding binding) {
+        this.binding = binding;
+        initWelcome();
     }
 
-    /**
-     * 设置卡片item点击事件
-     *
-     * @param listener {@link OnItemClickListener}
-     */
-    public void setListener(OnItemClickListener<BaseCardBean> listener) {
-        this.listener = listener;
-    }
-
-    public void show() {
-        if (bindingRef == null) {
-            return;
-        }
-        CardAiWelcomeBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
-
-        binding.animationView.cancelAnimation();
+    private void initWelcome() {
         binding.animationView.setAnimation(R.raw.triz_animation);
         binding.animationView.setRepeatCount(LottieDrawable.INFINITE);
-        binding.animationView.playAnimation();
-
+        
         View.OnClickListener onClickListener = v -> {
             if (listener != null && v instanceof TextView textView) {
                 ChatMessage message = new ChatMessage(0, ChatMessage.ROLE_USER, textView.getText().toString());
@@ -73,22 +51,28 @@ public class AiWelcomeCard extends Card {
         binding.tvMessage3.setOnClickListener(onClickListener);
     }
 
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (bindingRef != null) {
-            CardAiWelcomeBinding binding = bindingRef.get();
-            if (binding != null) {
-                binding.animationView.cancelAnimation();
-                binding.tvMessage1.setOnClickListener(null);
-                binding.tvMessage2.setOnClickListener(null);
-                binding.tvMessage3.setOnClickListener(null);
-                bindingRef.clear();
-            }
-            bindingRef = null;
+    public void bind(OnItemClickListener<BaseCardBean> listener) {
+        this.listener = listener;
+        resume();
+    }
+
+    public void resume() {
+        if (!binding.animationView.isAnimating()) {
+            binding.animationView.playAnimation();
         }
+    }
+
+    public void pause() {
+        if (binding.animationView.isAnimating()) {
+            binding.animationView.cancelAnimation();
+        }
+    }
+
+    public void release() {
+        pause();
+        binding.tvMessage1.setOnClickListener(null);
+        binding.tvMessage2.setOnClickListener(null);
+        binding.tvMessage3.setOnClickListener(null);
     }
 
     public static class Creator implements CardCreator {
@@ -109,45 +93,4 @@ public class AiWelcomeCard extends Card {
             return true;
         }
     }
-
-    public static class Builder {
-        private CardAiWelcomeBinding binding;
-
-        private OnItemClickListener<BaseCardBean> listener;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardAiWelcomeBinding
-         * @ Builder
-         */
-        public AiWelcomeCard.Builder setBinding(CardAiWelcomeBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        /**
-         * 设置卡片item点击事件
-         *
-         * @param listener {@link OnItemClickListener}
-         * @return Builder
-         */
-        public AiWelcomeCard.Builder setListener(
-            OnItemClickListener<BaseCardBean> listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public AiWelcomeCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            AiWelcomeCard wrapper = new AiWelcomeCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            wrapper.listener = this.listener;
-            return wrapper;
-        }
-    }
 }
-

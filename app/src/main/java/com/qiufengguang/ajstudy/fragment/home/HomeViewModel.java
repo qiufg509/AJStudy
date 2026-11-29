@@ -3,7 +3,6 @@ package com.qiufengguang.ajstudy.fragment.home;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.qiufengguang.ajstudy.card.state.StateCard;
 import com.qiufengguang.ajstudy.data.base.LayoutData;
 import com.qiufengguang.ajstudy.data.converter.LayoutDataConverter;
 import com.qiufengguang.ajstudy.data.model.State;

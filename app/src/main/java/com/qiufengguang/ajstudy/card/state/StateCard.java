@@ -19,86 +19,50 @@ import com.qiufengguang.ajstudy.data.model.State;
 import com.qiufengguang.ajstudy.data.model.StateCardBean;
 import com.qiufengguang.ajstudy.databinding.CardStateBinding;
 
-import java.lang.ref.WeakReference;
-
 /**
- * 页面状态卡片
+ * 页面状态卡片 - 业务控制器
+ * [架构优化]：控制器模式，统一管理 Lottie 动画与状态切换
  *
  * @author qiufengguang
  * @since 2026/3/13 18:43
  */
 public class StateCard extends Card {
-    /**
-     * 卡片唯一id
-     */
     public static final int LAYOUT_ID = -1;
 
+    private final CardStateBinding binding;
     private StateCardBean bean;
-
-    private WeakReference<CardStateBinding> bindingRef;
-
     private OnItemClickListener<BaseCardBean> listener;
 
-    private StateCard() {
+    public StateCard(@NonNull CardStateBinding binding) {
+        this.binding = binding;
     }
 
-    public void setData(StateCardBean bean) {
+    public void bind(StateCardBean bean, OnItemClickListener<BaseCardBean> listener) {
         this.bean = bean;
-        this.show();
+        this.listener = listener;
+        render();
     }
 
     public void update(State state) {
         if (this.bean == null) {
             this.bean = new StateCardBean(state);
         } else {
-            if (this.bean.getState() == state) {
-                return;
-            }
+            if (this.bean.getState() == state) return;
             this.bean.setState(state);
         }
-        show();
+        render();
     }
 
-    /**
-     * 获取当前状态
-     *
-     * @return State
-     */
-    public State getCurState() {
-        if (bean == null) {
-            return State.DEFAULT;
-        }
-        return bean.getState();
-    }
+    private void render() {
+        if (bean == null) return;
 
-    /**
-     * 设置卡片item点击事件
-     *
-     * @param listener {@link OnItemClickListener}
-     */
-    public void setListener(OnItemClickListener<BaseCardBean> listener) {
-        this.listener = listener;
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardStateBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
-
-
+        // 1. 处理 Lottie 动画
         binding.animationView.cancelAnimation();
-        int rawRes = getAnimationRes(bean.getState());
-        binding.animationView.setAnimation(rawRes);
+        binding.animationView.setAnimation(getAnimationRes(bean.getState()));
         binding.animationView.setRepeatCount(LottieDrawable.INFINITE);
         binding.animationView.playAnimation();
 
+        // 2. 处理文字
         String message = getDefaultMessage(bean.getState());
         if (TextUtils.isEmpty(message)) {
             binding.tvMessage.setVisibility(View.GONE);
@@ -107,11 +71,10 @@ public class StateCard extends Card {
             binding.tvMessage.setVisibility(View.VISIBLE);
         }
 
+        // 3. 处理交互
         if (bean.getState() == State.NO_NETWORK || bean.getState() == State.ERROR) {
             binding.getRoot().setOnClickListener(v -> {
-                if (listener != null) {
-                    listener.onItemClick(v.getContext(), bean);
-                }
+                if (listener != null) listener.onItemClick(v.getContext(), bean);
             });
         } else {
             binding.getRoot().setOnClickListener(null);
@@ -136,22 +99,9 @@ public class StateCard extends Card {
         };
     }
 
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
     public void release() {
-        if (bindingRef != null) {
-            CardStateBinding binding = bindingRef.get();
-            if (binding != null) {
-                binding.animationView.cancelAnimation();
-                binding.getRoot().setOnClickListener(null);
-                bindingRef.clear();
-            }
-            bindingRef = null;
-        }
-        bean = null;
-        listener = null;
+        binding.animationView.cancelAnimation();
+        binding.getRoot().setOnClickListener(null);
     }
 
     public static class Creator implements CardCreator {
@@ -170,46 +120,6 @@ public class StateCard extends Card {
         @Override
         public boolean isMinHeightEnable() {
             return true;
-        }
-    }
-
-    public static class Builder {
-        private CardStateBinding binding;
-
-        private OnItemClickListener<BaseCardBean> listener;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardStateBinding
-         * @ Builder
-         */
-        public StateCard.Builder setBinding(CardStateBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        /**
-         * 设置卡片item点击事件
-         *
-         * @param listener {@link OnItemClickListener}
-         * @return Builder
-         */
-        public StateCard.Builder setListener(
-            OnItemClickListener<BaseCardBean> listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public StateCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            StateCard wrapper = new StateCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            wrapper.listener = this.listener;
-            return wrapper;
         }
     }
 }

@@ -12,10 +12,9 @@ import com.qiufengguang.ajstudy.card.base.CardCreator;
 import com.qiufengguang.ajstudy.data.model.ChatMessage;
 import com.qiufengguang.ajstudy.databinding.CardUserMessageBinding;
 
-import java.lang.ref.WeakReference;
-
 /**
- * AI对话页-用户消息卡片
+ * AI对话页-用户消息卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/3/30 17:41
@@ -26,42 +25,11 @@ public class UserMessageCard extends Card {
      */
     public static final int LAYOUT_ID = 25;
 
-    private ChatMessage bean;
-
-    private WeakReference<CardUserMessageBinding> bindingRef;
-
-    private UserMessageCard() {
-    }
-
-    public void setData(ChatMessage bean) {
-        this.bean = bean;
-        this.show();
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardUserMessageBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
-        binding.tvContent.setText(bean.getContent());
-    }
-
     /**
-     * 释放资源
-     * 页面onDestroyView时调用
+     * 静态绑定逻辑
      */
-    public void release() {
-        if (bindingRef != null) {
-            bindingRef.clear();
-            bindingRef = null;
-        }
-        bean = null;
+    public static void bind(@NonNull CardUserMessageBinding binding, @NonNull ChatMessage bean) {
+        binding.tvContent.setText(bean.getContent());
     }
 
     public static class Creator implements CardCreator {
@@ -72,30 +40,4 @@ public class UserMessageCard extends Card {
             return new UserMessageCardHolder(binding);
         }
     }
-
-    public static class Builder {
-        private CardUserMessageBinding binding;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardUserMessageBinding
-         * @ Builder
-         */
-        public UserMessageCard.Builder setBinding(CardUserMessageBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        public UserMessageCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            UserMessageCard wrapper = new UserMessageCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            return wrapper;
-        }
-    }
 }
-

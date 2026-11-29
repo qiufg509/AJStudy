@@ -18,10 +18,9 @@ import com.qiufengguang.ajstudy.databinding.CardTopicHeaderBinding;
 import com.qiufengguang.ajstudy.global.GlobalApp;
 import com.qiufengguang.ajstudy.utils.DisplayMetricsHelper;
 
-import java.lang.ref.WeakReference;
-
 /**
- * 专题头卡
+ * 专题头卡 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/3/7 17:56
@@ -32,34 +31,13 @@ public class TopicHeaderCard extends Card {
      */
     public static final int LAYOUT_ID = 20;
 
-    private TopicHeaderCardBean bean;
-
-    private final int iconSize;
-
-    private WeakReference<CardTopicHeaderBinding> bindingRef;
-
-    private TopicHeaderCard() {
-        iconSize = DisplayMetricsHelper.dp2px(GlobalApp.getContext(), 136);
-    }
-
-    public void setData(TopicHeaderCardBean bean) {
-        this.bean = bean;
-        this.show();
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardTopicHeaderBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
+    /**
+     * 核心绑定逻辑
+     */
+    public static void bind(@NonNull CardTopicHeaderBinding binding, @NonNull TopicHeaderCardBean bean) {
         binding.tvTitle.setText(bean.getTitle());
         binding.tvSubtitle.setText(bean.getSubtitle());
+        
         String description = bean.getBrief();
         if (TextUtils.isEmpty(description)) {
             binding.tvBrief.setVisibility(View.GONE);
@@ -67,28 +45,22 @@ public class TopicHeaderCard extends Card {
             binding.tvBrief.setText(description);
             binding.tvBrief.setVisibility(View.VISIBLE);
         }
+
+        // 统一 Glide 处理，解决复用残留问题
         if (!TextUtils.isEmpty(bean.getIconUrl())) {
+            int iconSize = DisplayMetricsHelper.dp2px(binding.getRoot().getContext(), 136);
             Glide.with(binding.ivImage.getContext())
                 .load(bean.getIconUrl())
                 .override(iconSize, iconSize)
                 .transition(DrawableTransitionOptions.withCrossFade(300))
                 .into(binding.ivImage);
         } else {
+            // 显式清理，防止脏数据
+            Glide.with(binding.ivImage.getContext()).clear(binding.ivImage);
             binding.ivImage.setImageDrawable(null);
         }
+        
         binding.ivImage.setBackgroundColor(bean.getBackground());
-    }
-
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (bindingRef != null) {
-            bindingRef.clear();
-            bindingRef = null;
-        }
-        bean = null;
     }
 
     public static class Creator implements CardCreator {
@@ -109,30 +81,4 @@ public class TopicHeaderCard extends Card {
             return true;
         }
     }
-
-    public static class Builder {
-        private CardTopicHeaderBinding binding;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardTopicHeaderBinding
-         * @ Builder
-         */
-        public TopicHeaderCard.Builder setBinding(CardTopicHeaderBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        public TopicHeaderCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            TopicHeaderCard wrapper = new TopicHeaderCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            return wrapper;
-        }
-    }
 }
-

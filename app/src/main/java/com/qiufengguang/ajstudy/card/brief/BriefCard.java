@@ -14,10 +14,9 @@ import com.qiufengguang.ajstudy.card.base.CardCreator;
 import com.qiufengguang.ajstudy.data.model.BriefCardBean;
 import com.qiufengguang.ajstudy.databinding.CardBriefBinding;
 
-import java.lang.ref.WeakReference;
-
 /**
- * 详情页一句话卡片
+ * 详情页一句话卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/3/1 15:54
@@ -28,38 +27,20 @@ public class BriefCard extends Card {
      */
     public static final int LAYOUT_ID = 15;
 
-    private WeakReference<TextView> briefRef;
-
-    private BriefCardBean bean;
-
-    private BriefCard() {
-    }
-
-    public void setData(BriefCardBean bean) {
-        this.bean = bean;
-        show();
-    }
-
-    public void show() {
-        if (bean == null) {
-            return;
-        }
-        if (briefRef != null) {
-            TextView view = briefRef.get();
-            if (view == null) {
-                return;
-            }
-            view.setCompoundDrawablesWithIntrinsicBounds(
-                R.drawable.ic_quotation_start,
-                0,
-                R.drawable.ic_quotation_end,
-                0
-            );
-            view.setCompoundDrawablePadding(
-                view.getResources().getDimensionPixelSize(R.dimen.activity_horizontal_margin_xs));
-            view.setText(bean.getBody());
-
-        }
+    /**
+     * 静态绑定逻辑
+     */
+    public static void bind(@NonNull CardBriefBinding binding, @NonNull BriefCardBean bean) {
+        TextView view = binding.tvContent;
+        view.setCompoundDrawablesWithIntrinsicBounds(
+            R.drawable.ic_quotation_start,
+            0,
+            R.drawable.ic_quotation_end,
+            0
+        );
+        view.setCompoundDrawablePadding(
+            view.getResources().getDimensionPixelSize(R.dimen.activity_horizontal_margin_xs));
+        view.setText(bean.getBody());
     }
 
     public static class Creator implements CardCreator {
@@ -68,45 +49,6 @@ public class BriefCard extends Card {
             CardBriefBinding binding = CardBriefBinding.inflate(
                 LayoutInflater.from(parent.getContext()), parent, false);
             return new BriefCardHolder(binding);
-        }
-    }
-
-    public static class Builder {
-        private TextView tvContent;
-
-        /**
-         * 设置卡片控件
-         *
-         * @param tvContent TextView
-         * @return Builder
-         */
-        public BriefCard.Builder setTvContent(TextView tvContent) {
-            this.tvContent = tvContent;
-            return this;
-        }
-
-
-        public BriefCard create() {
-            if (this.tvContent == null) {
-                throw new UnsupportedOperationException(
-                    "tvContent is null, call setTvContent first.");
-            }
-            BriefCard wrapper = new BriefCard();
-            if (this.tvContent != null) {
-                wrapper.briefRef = new WeakReference<>(this.tvContent);
-            }
-            return wrapper;
-        }
-    }
-
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (briefRef != null) {
-            briefRef.clear();
-            briefRef = null;
         }
     }
 }

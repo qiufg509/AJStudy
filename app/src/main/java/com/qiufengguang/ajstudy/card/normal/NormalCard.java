@@ -17,12 +17,11 @@ import com.qiufengguang.ajstudy.data.model.NormalCardBean;
 import com.qiufengguang.ajstudy.databinding.CardNormalBinding;
 import com.qiufengguang.ajstudy.global.Constant;
 
-import java.lang.ref.WeakReference;
 import java.util.Map;
 
 /**
- * 普通卡片
- * [性能专家重构]：复用全局 ImageUtils 配置，消除内存抖动
+ * 普通卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，负责 UI 绑定与业务逻辑加工
  *
  * @author qiufengguang
  * @since 2026/1/29 19:18
@@ -33,32 +32,11 @@ public class NormalCard extends Card {
      */
     public static final int LAYOUT_ID = 6;
 
-    private NormalCardBean bean;
-
-    private WeakReference<CardNormalBinding> bindingRef;
-
-    private OnItemClickListener<NormalCardBean> listener;
-
-    private NormalCard() {
-    }
-
-    public void setData(NormalCardBean bean) {
-        this.bean = bean;
-        this.show();
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardNormalBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
-
+    /**
+     * 核心绑定逻辑：无状态，直接处理数据到视图的映射
+     */
+    public static void bind(@NonNull CardNormalBinding binding, @NonNull NormalCardBean bean, OnItemClickListener<NormalCardBean> listener) {
+        // 1. 图片加载
         if (!TextUtils.isEmpty(bean.getIcon())) {
             Glide.with(binding.ivIcon.getContext())
                 .load(bean.getIcon())
@@ -69,39 +47,24 @@ public class NormalCard extends Card {
             binding.ivIcon.setImageResource(R.drawable.placeholder_icon_l);
         }
 
+        // 2. 文本加工逻辑
         String title = bean.getTitle();
-        String titleContent = title.replaceAll("\\.(md|txt|json|xml)$", "");
+        String titleContent = title != null ? title.replaceAll("\\.(md|txt|json|xml)$", "") : "";
         binding.tvTitle.setText(titleContent);
-
         binding.tvSubtitle.setText(bean.getSubtitle());
-
         binding.tvBrief.setText(bean.getBrief());
 
-        // 优化点击事件，使用单个监听器
+        // 3. 事件绑定
         binding.getRoot().setOnClickListener(v -> {
-            if (listener != null && bean != null) {
+            if (listener != null) {
                 listener.onItemClick(v.getContext(), bean);
             }
         });
     }
 
     /**
-     * 释放资源
-     * 页面onDestroyView时调用
+     * 静态 Creator，负责实例化 ViewHolder
      */
-    public void release() {
-        if (bindingRef != null) {
-            CardNormalBinding binding = bindingRef.get();
-            if (binding != null) {
-                binding.getRoot().setOnClickListener(null);
-                bindingRef.clear();
-            }
-            bindingRef = null;
-        }
-        bean = null;
-        listener = null;
-    }
-
     public static class Creator implements CardCreator {
         @Override
         public BaseViewHolder<?> create(@NonNull ViewGroup parent, LifecycleOwner lifecycleOwner) {
@@ -113,45 +76,6 @@ public class NormalCard extends Card {
         @Override
         public Map<Integer, Integer> getSpanSizeInGridPage() {
             return getSpanSizeMap(Constant.Pln.DEF_4, Constant.Pln.DEF_8, Constant.Pln.DEF_12);
-        }
-    }
-
-    public static class Builder {
-        private CardNormalBinding binding;
-
-        private OnItemClickListener<NormalCardBean> listener;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardNormalBinding
-         * @ Builder
-         */
-        public NormalCard.Builder setBinding(CardNormalBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        /**
-         * 设置点击监听
-         *
-         * @param listener {@link OnItemClickListener}
-         * @return Builder
-         */
-        public NormalCard.Builder setListener(OnItemClickListener<NormalCardBean> listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public NormalCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            NormalCard wrapper = new NormalCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            wrapper.listener = this.listener;
-            return wrapper;
         }
     }
 }

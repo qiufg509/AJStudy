@@ -14,13 +14,14 @@ import com.qiufengguang.ajstudy.router.AppNavigator;
 
 /**
  * 卡片基类ViewHolder
+ * [架构优化]：强化视图容器属性，解耦业务逻辑
  *
  * @author qiufengguang
  * @since 2026/1/24 16:23
  */
 public abstract class BaseViewHolder<B extends ViewBinding> extends RecyclerView.ViewHolder {
 
-    protected B binding;
+    protected final B binding;
 
     /**
      * 是否监听 onResume 和 onPause
@@ -30,103 +31,48 @@ public abstract class BaseViewHolder<B extends ViewBinding> extends RecyclerView
     public BaseViewHolder(@NonNull B binding) {
         super(binding.getRoot());
         this.binding = binding;
-        initCard();
     }
 
     /**
-     * 初始化卡片
-     */
-    public abstract void initCard();
-
-    /**
-     * 绑定数据
-     */
-    public void bind(LayoutData<?> data) {
-    }
-
-    /**
-     * 绑定数据
-     */
-    public boolean bind(LayoutData<?> data, LifecycleOwner lifecycleOwner) {
-        return false;
-    }
-
-    /**
-     * 绑定数据
-     */
-    public boolean bind(LayoutData<?> data, OnItemClickListener<BaseCardBean> listener) {
-        return false;
-    }
-
-    /**
-     * 绑定数据
-     */
-    public final void bind(
-        LayoutData<?> data,
-        LifecycleOwner lifecycleOwner,
-        OnItemClickListener<BaseCardBean> listener
-    ) {
-        if (bind(data, lifecycleOwner)) {
-            return;
-        }
-        if (bind(data, listener)) {
-            return;
-        }
-        Object object = data.getData();
-        if (object == null) {
-            return;
-        }
-        this.bind(data);
-    }
-
-    /**
-     * 通用点击事件
+     * 绑定数据到视图
+     * 子类应在此调用对应 Card 组件的静态 bind 方法
      *
-     * @param context 上下文
-     * @param bean    BaseCardBean
+     * @param data 布局数据
+     */
+    public abstract void bind(LayoutData<?> data);
+
+    /**
+     * 绑定数据（支持生命周期和监听器）
+     */
+    public void bind(LayoutData<?> data, LifecycleOwner lifecycleOwner, OnItemClickListener<BaseCardBean> listener) {
+        // 默认实现调用基础 bind，复杂卡片可重写此方法
+        bind(data);
+    }
+
+    /**
+     * 通用点击跳转处理
      */
     protected void onCommonClickListener(Context context, BaseCardBean bean) {
-        AppNavigator.getInstance().jumpTo(
-            context, bean.getDetailId(), bean.getTitle());
+        if (bean != null) {
+            AppNavigator.getInstance().jumpTo(context, bean.getDetailId(), bean.getTitle());
+        }
     }
 
     /**
-     * 清理资源，防止内存泄漏
-     * 只清理自己创建的资源，不要清理系统管理的资源（如 binding）
+     * 清理资源，在 ViewHolder 销毁或解绑时调用
      */
     public void cleanup() {
-        // 重要：不要清空 binding！binding 的生命周期应该由 RecyclerView 和 Android 系统管理，而不是由 ViewHolder 手动清理。ViewHolder 只是使用者，不是所有者
+        // 清理通用的点击监听或动画
+        binding.getRoot().setOnClickListener(null);
     }
 
-    /**
-     * 当 ViewHolder 进入屏幕时调用
-     */
-    public void onViewAttachedToWindow() {
-    }
+    public void onViewAttachedToWindow() {}
 
-    /**
-     * 当 ViewHolder 离开屏幕时调用
-     */
-    public void onViewDetachedFromWindow() {
-    }
+    public void onViewDetachedFromWindow() {}
 
-    /**
-     * Called when the card is no longer resumed
-     */
-    public void onResume() {
-    }
+    public void onResume() {}
 
-    /**
-     * Called when the card is visible to the user and actively running.
-     */
-    public void onPause() {
-    }
+    public void onPause() {}
 
-    /**
-     * 更新卡片
-     *
-     * @param bundle 具体变更的数据
-     */
-    public void update(Bundle bundle) {
-    }
+    public void update(Bundle bundle) {}
 }

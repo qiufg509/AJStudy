@@ -2,6 +2,7 @@ package com.qiufengguang.ajstudy.card.topicmulti;
 
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
@@ -21,12 +22,12 @@ import com.qiufengguang.ajstudy.databinding.CardTopicMultiBinding;
 import com.qiufengguang.ajstudy.global.Constant;
 import com.qiufengguang.ajstudy.utils.TimeFormatter;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 多主题聚合卡片
+ * 多主题聚合卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/2/7 0:43
@@ -37,104 +38,87 @@ public class TopicMultiCard extends Card {
      */
     public static final int LAYOUT_ID = 10;
 
-    private TopicMultiCardBean bean;
-
-    private WeakReference<CardTopicMultiBinding> bindingRef;
-
-    private OnItemClickListener<BaseCardBean> listener;
-
-    private TopicMultiCard() {
+    /**
+     * 核心绑定逻辑
+     */
+    public static void bind(@NonNull CardTopicMultiBinding binding, @NonNull TopicMultiCardBean bean, OnItemClickListener<BaseCardBean> listener) {
+        renderUI(binding, bean);
+        renderActions(binding, bean, listener);
     }
 
-    public void setData(TopicMultiCardBean bean) {
-        this.bean = bean;
-        this.show();
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardTopicMultiBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
-
+    private static void renderUI(CardTopicMultiBinding binding, TopicMultiCardBean bean) {
+        // 1. 发布者信息
         loadImage(binding.ivPublisherLogo, R.drawable.ic_avatar, bean.getAvatar());
         binding.tvPublisherName.setText(bean.getAuthor());
         binding.tvPublishTime.setText(TimeFormatter.formatTimeAgo(bean.getPublishTime()));
 
+        // 2. 文章列表展示
         List<TopicMultiCardBean.Article> articles = bean.getArticles();
         if (articles == null || articles.isEmpty()) {
+            binding.layoutThumb0.setVisibility(View.GONE);
+            binding.layoutThumb1.setVisibility(View.GONE);
+            binding.layoutThumb2.setVisibility(View.GONE);
             return;
         }
+
+        // 第一个大图
+        binding.layoutThumb0.setVisibility(View.VISIBLE);
         TopicMultiCardBean.Article article0 = articles.get(0);
         loadImage(binding.ivItemThumb0, R.drawable.placeholder_image_16_9, article0.getImageUrl());
         binding.tvItemTitle0.setText(article0.getTitle());
 
+        // 第二个小图
         if (articles.size() > 1) {
+            binding.layoutThumb1.setVisibility(View.VISIBLE);
             TopicMultiCardBean.Article article1 = articles.get(1);
             loadImage(binding.ivItemThumb1, R.drawable.placeholder_image_1_1, article1.getImageUrl());
             binding.tvItemTitle1.setText(article1.getTitle());
+        } else {
+            binding.layoutThumb1.setVisibility(View.GONE);
         }
 
+        // 第三个小图
         if (articles.size() > 2) {
+            binding.layoutThumb2.setVisibility(View.VISIBLE);
             TopicMultiCardBean.Article article2 = articles.get(2);
             loadImage(binding.ivItemThumb2, R.drawable.placeholder_image_1_1, article2.getImageUrl());
             binding.tvItemTitle2.setText(article2.getTitle());
+        } else {
+            binding.layoutThumb2.setVisibility(View.GONE);
         }
+    }
+
+    private static void renderActions(CardTopicMultiBinding binding, TopicMultiCardBean bean, OnItemClickListener<BaseCardBean> listener) {
+        List<TopicMultiCardBean.Article> articles = bean.getArticles();
 
         binding.layoutUser.setOnClickListener(v -> {
-            if (listener != null && bean != null) {
-                listener.onItemClick(v.getContext(), bean);
-            }
+            if (listener != null) listener.onItemClick(v.getContext(), bean);
         });
-        binding.layoutThumb0.setOnClickListener(v -> {
-            if (listener != null && !articles.isEmpty()) {
-                listener.onItemClick(v.getContext(), articles.get(0));
-            }
-        });
-        binding.layoutThumb1.setOnClickListener(v -> {
-            if (listener != null && articles.size() >= 2) {
-                listener.onItemClick(v.getContext(), articles.get(1));
-            }
-        });
-        binding.layoutThumb2.setOnClickListener(v -> {
-            if (listener != null && articles.size() >= 3) {
-                listener.onItemClick(v.getContext(), articles.get(2));
-            }
-        });
-    }
 
-    private void loadImage(ImageView view, @DrawableRes() int placeholderId, String imageUrl) {
-        if (!TextUtils.isEmpty(bean.getAuthor())) {
-            Glide.with(view.getContext())
-                .load(imageUrl)
-                .placeholder(placeholderId)
-                .into(view);
-        } else {
-            view.setImageResource(placeholderId);
+        if (articles != null && !articles.isEmpty()) {
+            binding.layoutThumb0.setOnClickListener(v -> {
+                if (listener != null) listener.onItemClick(v.getContext(), articles.get(0));
+            });
+            if (articles.size() > 1) {
+                binding.layoutThumb1.setOnClickListener(v -> {
+                    if (listener != null) listener.onItemClick(v.getContext(), articles.get(1));
+                });
+            }
+            if (articles.size() > 2) {
+                binding.layoutThumb2.setOnClickListener(v -> {
+                    if (listener != null) listener.onItemClick(v.getContext(), articles.get(2));
+                });
+            }
         }
     }
 
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (bindingRef != null) {
-            CardTopicMultiBinding binding = bindingRef.get();
-            if (binding != null) {
-                binding.getRoot().setOnClickListener(null);
-                bindingRef.clear();
-            }
-            bindingRef = null;
-        }
-        bean = null;
-        listener = null;
+    private static void loadImage(ImageView view, @DrawableRes int placeholderId, String imageUrl) {
+        Object imageSource = TextUtils.isEmpty(imageUrl) ? placeholderId : imageUrl;
+        Glide.with(view.getContext())
+            .load(imageSource)
+            .placeholder(placeholderId)
+            .centerCrop()
+            .into(view);
     }
 
     public static class Creator implements CardCreator {
@@ -150,44 +134,4 @@ public class TopicMultiCard extends Card {
             return getSpanSizeMap(Constant.Pln.DEF_4, Constant.Pln.DEF_8, Constant.Pln.DEF_12);
         }
     }
-
-    public static class Builder {
-        private CardTopicMultiBinding binding;
-
-        private OnItemClickListener<BaseCardBean> listener;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardTopicMultiBinding
-         * @ Builder
-         */
-        public TopicMultiCard.Builder setBinding(CardTopicMultiBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        /**
-         * 设置点击监听
-         *
-         * @param listener {@link OnItemClickListener}
-         * @return Builder
-         */
-        public TopicMultiCard.Builder setListener(OnItemClickListener<BaseCardBean> listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public TopicMultiCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            TopicMultiCard wrapper = new TopicMultiCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            wrapper.listener = this.listener;
-            return wrapper;
-        }
-    }
 }
-

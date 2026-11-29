@@ -4,14 +4,14 @@ import android.content.Context;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.lifecycle.LifecycleOwner;
 
 import com.qiufengguang.ajstudy.card.base.BaseViewHolder;
 import com.qiufengguang.ajstudy.data.base.LayoutData;
 import com.qiufengguang.ajstudy.databinding.CardCircleCtrlBinding;
 
 /**
- * 圆形控制器卡片的ViewHolder
+ * 圆形控制器卡片的 ViewHolder
+ * [架构优化]：解耦业务逻辑到 CircleCtrlCard 控制器
  *
  * @author qiufengguang
  * @since 2026/2/1 21:49
@@ -25,27 +25,16 @@ public class CircleCtrlHolder extends BaseViewHolder<CardCircleCtrlBinding> {
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
+    public void bind(LayoutData<?> data) {
+        if (data == null || data.getLayoutId() != CircleCtrlCard.LAYOUT_ID) {
             return;
         }
-        card = new CircleCtrlCard.Builder()
-            .setBinding(binding)
-            .setListener(this::handleResult)
-            .create();
-        card.show();
-    }
 
-    @Override
-    public boolean bind(LayoutData<?> data, LifecycleOwner lifecycleOwner) {
-        if (data == null || data.isCollection() || data.getLayoutId() != CircleCtrlCard.LAYOUT_ID) {
-            return false;
-        }
         if (card == null) {
-            initCard();
+            card = new CircleCtrlCard(binding);
         }
-        card.setData(data.getName());
-        return true;
+
+        card.bind(data.getName(), this::handleResult);
     }
 
     private void handleResult(Context context, float angleDegrees) {

@@ -8,49 +8,24 @@ import com.qiufengguang.ajstudy.data.model.TextCardBean;
 import com.qiufengguang.ajstudy.databinding.CardTextBinding;
 
 /**
- * 纯文字卡片的ViewHolder
+ * 纯文字卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 TextCard 组件
  *
  * @author qiufengguang
  * @since 2026/3/1 16:36
  */
 public class TextCardHolder extends BaseViewHolder<CardTextBinding> {
 
-    private TextCard card;
-
     public TextCardHolder(@NonNull CardTextBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new TextCard.Builder()
-            .setBinding(binding)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != TextCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof TextCardBean bean)) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        TextCardBean bean = (TextCardBean) data.getData();
-        card.setData(bean, data.getName());
-    }
 
-    @Override
-    public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
-        super.cleanup();
+        TextCard.bind(binding, bean, data.getName());
     }
 }

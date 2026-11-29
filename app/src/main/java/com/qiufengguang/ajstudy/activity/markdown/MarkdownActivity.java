@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.qiufengguang.ajstudy.card.state.StateCard;
 import com.qiufengguang.ajstudy.data.model.State;
+import com.qiufengguang.ajstudy.data.model.StateCardBean;
 import com.qiufengguang.ajstudy.databinding.ActivityMarkdownBinding;
 import com.qiufengguang.ajstudy.router.Router;
 import com.qiufengguang.ajstudy.utils.MarkwonHelper;
@@ -40,10 +41,8 @@ public class MarkdownActivity extends AppCompatActivity {
         StatusBarUtil.setLightStatusBar(this, true);
         StatusBarUtil.adaptTitleBar(binding.titleBar);
 
-        stateCard = new StateCard.Builder()
-            .setBinding(binding.stateCard)
-            .setListener((context, data) -> loadData())
-            .create();
+        // [架构优化]：不再使用 Builder，直接实例化控制器
+        stateCard = new StateCard(binding.stateCard);
 
         binding.titleBar.setListener(new OnToolBarListener() {
             @Override
@@ -88,7 +87,8 @@ public class MarkdownActivity extends AppCompatActivity {
         } else {
             binding.tvContent.setVisibility(View.GONE);
             binding.stateCard.getRoot().setVisibility(View.VISIBLE);
-            stateCard.update(state);
+            // [架构优化]：直接通过控制器更新状态
+            stateCard.bind(new StateCardBean(state), (context, data) -> loadData());
         }
     }
 

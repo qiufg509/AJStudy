@@ -8,50 +8,33 @@ import com.qiufengguang.ajstudy.data.model.TopicMultiCardBean;
 import com.qiufengguang.ajstudy.databinding.CardTopicMultiBinding;
 
 /**
- * 多主题聚合卡片的ViewHolder
+ * 多主题聚合卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 TopicMultiCard 组件
  *
  * @author qiufengguang
  * @since 2026/2/7 0:42
  */
 public class TopicMultiCardCardHolder extends BaseViewHolder<CardTopicMultiBinding> {
 
-    private TopicMultiCard card;
-
     public TopicMultiCardCardHolder(@NonNull CardTopicMultiBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new TopicMultiCard.Builder()
-            .setBinding(binding)
-            .setListener(this::onCommonClickListener)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != TopicMultiCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof TopicMultiCardBean bean)) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        TopicMultiCardBean bean = (TopicMultiCardBean) data.getData();
-        card.setData(bean);
+
+        TopicMultiCard.bind(binding, bean, this::onCommonClickListener);
     }
 
     @Override
     public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
+        binding.layoutUser.setOnClickListener(null);
+        binding.layoutThumb0.setOnClickListener(null);
+        binding.layoutThumb1.setOnClickListener(null);
+        binding.layoutThumb2.setOnClickListener(null);
         super.cleanup();
     }
 }

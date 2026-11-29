@@ -12,7 +12,8 @@ import com.qiufengguang.ajstudy.databinding.CardLuckyWheelBinding;
 import java.util.List;
 
 /**
- * 幸运转盘卡片的ViewHolder
+ * 幸运转盘卡片的 ViewHolder
+ * [架构优化]：解耦业务逻辑到 LuckyWheelCard 控制器
  *
  * @author qiufengguang
  * @since 2026/2/1 21:49
@@ -26,32 +27,20 @@ public class LuckyWheelHolder extends BaseViewHolder<CardLuckyWheelBinding> {
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new LuckyWheelCard.Builder()
-            .setBinding(binding)
-            .setListener((context, bean) ->
-                Toast.makeText(context.getApplicationContext(), bean.getContent(), Toast.LENGTH_SHORT).show())
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || !data.isCollection()
-            || data.getLayoutId() != LuckyWheelCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof List<?> list) || data.getLayoutId() != LuckyWheelCard.LAYOUT_ID) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        @SuppressWarnings("unchecked")
-        List<LuckyWheelCardBean> beans = (List<LuckyWheelCardBean>) data.getData();
-        card.setData(beans, data.getName());
-    }
 
+        if (card == null) {
+            card = new LuckyWheelCard(binding);
+        }
+
+        @SuppressWarnings("unchecked")
+        List<LuckyWheelCardBean> beans = (List<LuckyWheelCardBean>) list;
+        card.bind(beans, data.getName(), (context, bean) ->
+                Toast.makeText(context.getApplicationContext(), bean.getContent(), Toast.LENGTH_SHORT).show());
+    }
 
     @Override
     public void cleanup() {

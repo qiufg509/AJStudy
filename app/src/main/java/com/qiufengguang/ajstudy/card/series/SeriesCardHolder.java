@@ -13,7 +13,8 @@ import com.qiufengguang.ajstudy.router.AppNavigator;
 import java.util.List;
 
 /**
- * 系列卡片的ViewHolder
+ * 系列卡片的 ViewHolder
+ * [架构优化]：解耦业务逻辑到 SeriesCard 控制器
  *
  * @author qiufengguang
  * @since 2026/1/25 17:20
@@ -22,48 +23,33 @@ public class SeriesCardHolder extends BaseViewHolder<CardSeriesBinding> {
 
     private SeriesCard card;
 
-    private String title;
-
-    private String moreUri;
-
     public SeriesCardHolder(@NonNull CardSeriesBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new SeriesCard.Builder()
-            .setBinding(binding)
-            .setListener(this::onItemClickListener)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || !data.isCollection()
-            || data.getLayoutId() != SeriesCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof List<?> list) || data.getLayoutId() != SeriesCard.LAYOUT_ID) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        title = data.getName();
-        moreUri = data.getDetailId();
-        @SuppressWarnings("unchecked")
-        List<SeriesCardBean> beans = (List<SeriesCardBean>) data.getData();
-        card.setData(beans, data.getName());
-    }
 
-    private void onItemClickListener(Context context, SeriesCardBean bean) {
-        if (bean == null) {
-            AppNavigator.getInstance().jumpTo(context, moreUri, title);
-        } else {
-            onCommonClickListener(context, bean);
+        if (card == null) {
+            card = new SeriesCard(binding);
         }
+
+        @SuppressWarnings("unchecked")
+        List<SeriesCardBean> beans = (List<SeriesCardBean>) list;
+        
+        // 传递跳转逻辑
+        card.bind(beans, data.getName(), data.getDetailId(), (context, bean) -> {
+            if (bean == null) {
+                // 点击“更多”
+                AppNavigator.getInstance().jumpTo(context, data.getDetailId(), data.getName());
+            } else {
+                // 点击子项
+                onCommonClickListener(context, bean);
+            }
+        });
     }
 
     @Override

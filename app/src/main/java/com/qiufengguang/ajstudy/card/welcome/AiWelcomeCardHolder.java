@@ -9,10 +9,11 @@ import com.qiufengguang.ajstudy.data.base.LayoutData;
 import com.qiufengguang.ajstudy.databinding.CardAiWelcomeBinding;
 
 /**
- * Ai欢迎卡片的ViewHolder
+ * Ai欢迎卡片的 ViewHolder
+ * [架构优化]：解耦业务逻辑到 AiWelcomeCard 控制器
  *
  * @author qiufengguang
- * @since 2026/3/29 1:33
+ * @since 2026/3/29 1:34
  */
 public class AiWelcomeCardHolder extends BaseViewHolder<CardAiWelcomeBinding> {
 
@@ -23,27 +24,49 @@ public class AiWelcomeCardHolder extends BaseViewHolder<CardAiWelcomeBinding> {
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new AiWelcomeCard.Builder()
-            .setBinding(binding)
-            .create();
-        card.show();
+    public void bind(LayoutData<?> data) {
+        // 基础绑定通过带 listener 的方法处理
     }
 
     @Override
-    public boolean bind(LayoutData<?> data, OnItemClickListener<BaseCardBean> listener) {
-        if (data == null || data.isCollection()
-            || data.getLayoutId() != AiWelcomeCard.LAYOUT_ID) {
-            return false;
+    public void bind(LayoutData<?> data, androidx.lifecycle.LifecycleOwner lifecycleOwner, OnItemClickListener<BaseCardBean> listener) {
+        if (data == null || data.getLayoutId() != AiWelcomeCard.LAYOUT_ID) {
+            return;
         }
+
         if (card == null) {
-            initCard();
+            card = new AiWelcomeCard(binding);
         }
-        card.setListener(listener);
-        return true;
+
+        card.bind(listener);
+    }
+
+    @Override
+    public void onResume() {
+        if (card != null) {
+            card.resume();
+        }
+    }
+
+    @Override
+    public void onPause() {
+        if (card != null) {
+            card.pause();
+        }
+    }
+
+    @Override
+    public void onViewAttachedToWindow() {
+        if (card != null) {
+            card.resume();
+        }
+    }
+
+    @Override
+    public void onViewDetachedFromWindow() {
+        if (card != null) {
+            card.pause();
+        }
     }
 
     @Override

@@ -14,10 +14,9 @@ import com.qiufengguang.ajstudy.card.base.OnItemClickListener;
 import com.qiufengguang.ajstudy.data.model.User;
 import com.qiufengguang.ajstudy.databinding.CardSimpleUserBinding;
 
-import java.lang.ref.WeakReference;
-
 /**
- * 简单用户卡片
+ * 简单用户卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/1/31 1:24
@@ -28,31 +27,15 @@ public class SimpleUserCard extends Card {
      */
     public static final int LAYOUT_ID = 8;
 
-    private User user;
-
-    private WeakReference<CardSimpleUserBinding> bindingRef;
-
-    private OnItemClickListener<User> listener;
-
-    private SimpleUserCard() {
+    /**
+     * 核心绑定逻辑
+     */
+    public static void bind(@NonNull CardSimpleUserBinding binding, @NonNull User user, OnItemClickListener<User> listener) {
+        renderUI(binding, user);
+        renderActions(binding, user, listener);
     }
 
-    public void setData(User user) {
-        this.user = user;
-        this.show();
-    }
-
-    public void show() {
-        if (this.user == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardSimpleUserBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
+    private static void renderUI(CardSimpleUserBinding binding, User user) {
         if (user.isInvalid()) {
             binding.tvUserName.setText("未登录");
             binding.tvUserAccount.setText("");
@@ -62,30 +45,15 @@ public class SimpleUserCard extends Card {
             binding.tvUserAccount.setText(user.anonymizePhone());
             binding.tvUserAccount.setVisibility(View.VISIBLE);
         }
+        // 此处可添加头像加载逻辑，如 Glide 加载 user.getAvatar()
+    }
 
+    private static void renderActions(CardSimpleUserBinding binding, User user, OnItemClickListener<User> listener) {
         binding.getRoot().setOnClickListener(v -> {
-            if (listener != null && user != null) {
+            if (listener != null) {
                 listener.onItemClick(v.getContext(), user);
             }
         });
-    }
-
-
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (bindingRef != null) {
-            CardSimpleUserBinding binding = bindingRef.get();
-            if (binding != null) {
-                binding.getRoot().setOnClickListener(null);
-                bindingRef.clear();
-            }
-            bindingRef = null;
-        }
-        user = null;
-        listener = null;
     }
 
     public static class Creator implements CardCreator {
@@ -96,44 +64,4 @@ public class SimpleUserCard extends Card {
             return new SimpleUserCardHolder(binding);
         }
     }
-
-    public static class Builder {
-        private CardSimpleUserBinding binding;
-
-        private OnItemClickListener<User> listener;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardSimpleUserBinding
-         * @ Builder
-         */
-        public SimpleUserCard.Builder setBinding(CardSimpleUserBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        /**
-         * 设置点击监听
-         *
-         * @param listener {@link OnItemClickListener}
-         * @return Builder
-         */
-        public SimpleUserCard.Builder setListener(OnItemClickListener<User> listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public SimpleUserCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            SimpleUserCard wrapper = new SimpleUserCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            wrapper.listener = this.listener;
-            return wrapper;
-        }
-    }
 }
-

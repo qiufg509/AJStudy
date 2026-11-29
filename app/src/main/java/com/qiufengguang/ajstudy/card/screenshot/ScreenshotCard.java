@@ -15,10 +15,9 @@ import com.qiufengguang.ajstudy.card.base.CardCreator;
 import com.qiufengguang.ajstudy.data.model.ScreenshotCardBean;
 import com.qiufengguang.ajstudy.databinding.CardScreenshotBinding;
 
-import java.lang.ref.WeakReference;
-
 /**
- * 截图卡
+ * 截图卡片 - 业务控制器
+ * [架构优化]：控制器模式，管理横向截图列表
  *
  * @author qiufengguang
  * @since 2026/3/1 16:48
@@ -29,55 +28,50 @@ public class ScreenshotCard extends Card {
      */
     public static final int LAYOUT_ID = 14;
 
-    private WeakReference<RecyclerView> recyclerViewRef;
-
+    private final CardScreenshotBinding binding;
     private ScreenshotAdapter adapter;
-
     private ScreenshotDecoration decor;
 
-    private ScreenshotCard() {
+    public ScreenshotCard(@NonNull CardScreenshotBinding binding) {
+        this.binding = binding;
+        initScreenshotList();
     }
 
-    public void setData(ScreenshotCardBean bean) {
+    private void initScreenshotList() {
+        RecyclerView recyclerView = binding.recyclerView;
+        recyclerView.setLayoutManager(new LinearLayoutManager(
+            recyclerView.getContext(),
+            LinearLayoutManager.HORIZONTAL,
+            false
+        ));
+
+        int margin = recyclerView.getResources().getDimensionPixelSize(R.dimen.activity_horizontal_margin_l);
+        int spacing = recyclerView.getResources().getDimensionPixelSize(R.dimen.activity_horizontal_margin_s);
+        decor = new ScreenshotDecoration(margin, spacing);
+        recyclerView.addItemDecoration(decor);
+
+        recyclerView.setHasFixedSize(true);
+        recyclerView.setNestedScrollingEnabled(false);
+    }
+
+    /**
+     * 绑定数据
+     */
+    public void bind(@NonNull ScreenshotCardBean bean) {
         if (adapter == null) {
             adapter = new ScreenshotAdapter(bean.getImages());
+            binding.recyclerView.setAdapter(adapter);
         } else {
             adapter.updateData(bean.getImages());
         }
     }
 
-    public void show() {
-        if (recyclerViewRef == null) {
-            return;
-        }
-        RecyclerView recyclerView = recyclerViewRef.get();
-        if (recyclerView == null) {
-            return;
-        }
-        LinearLayoutManager layoutManager = new LinearLayoutManager(
-            recyclerView.getContext(),
-            LinearLayoutManager.HORIZONTAL,
-            false
-        );
-        recyclerView.setLayoutManager(layoutManager);
-
-        if (decor == null) {
-            int margin = recyclerView.getResources().getDimensionPixelSize(
-                R.dimen.activity_horizontal_margin_l);
-            int spacing = recyclerView.getResources().getDimensionPixelSize(
-                R.dimen.activity_horizontal_margin_s);
-            decor = new ScreenshotDecoration(margin, spacing);
-        }
-        recyclerView.removeItemDecoration(decor);
-        recyclerView.addItemDecoration(decor);
-
-        // 优化RecyclerView性能
-        recyclerView.setHasFixedSize(true);
-        recyclerView.setNestedScrollingEnabled(false); // 避免嵌套滚动冲突
-
-        // 创建横向Adapter
-        adapter = new ScreenshotAdapter(null);
-        recyclerView.setAdapter(adapter);
+    /**
+     * 释放资源
+     */
+    public void release() {
+        binding.recyclerView.setAdapter(null);
+        adapter = null;
     }
 
     public static class Creator implements CardCreator {
@@ -96,54 +90,6 @@ public class ScreenshotCard extends Card {
         @Override
         public boolean isFitToMargin() {
             return true;
-        }
-    }
-
-    public static class Builder {
-        private RecyclerView recyclerView;
-
-        /**
-         * 设置卡片布局控件
-         *
-         * @param recyclerView RecyclerView
-         * @return Builder
-         */
-        public ScreenshotCard.Builder setRecyclerView(RecyclerView recyclerView) {
-            this.recyclerView = recyclerView;
-            return this;
-        }
-
-        public ScreenshotCard create() {
-            if (this.recyclerView == null) {
-                throw new UnsupportedOperationException(
-                    "recyclerView is null, call setRecyclerView first.");
-            }
-            ScreenshotCard wrapper = new ScreenshotCard();
-            wrapper.recyclerViewRef = new WeakReference<>(this.recyclerView);
-            return wrapper;
-        }
-    }
-
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (recyclerViewRef != null) {
-            RecyclerView recyclerView = recyclerViewRef.get();
-            if (recyclerView != null) {
-                recyclerView.setAdapter(null);
-                recyclerView.setLayoutManager(null);
-                recyclerView.removeItemDecoration(decor);
-                recyclerViewRef.clear();
-
-                recyclerViewRef.clear();
-            }
-            recyclerViewRef = null;
-        }
-        decor = null;
-        if (adapter != null) {
-            adapter = null;
         }
     }
 }

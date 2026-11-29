@@ -8,49 +8,24 @@ import com.qiufengguang.ajstudy.data.model.ChatMessage;
 import com.qiufengguang.ajstudy.databinding.CardAiMessageBinding;
 
 /**
- * AI对话页-AI助手消息卡片的ViewHolder
+ * AI对话页-AI助手消息卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 AiMessageCard 组件
  *
  * @author qiufengguang
  * @since 2026/3/30 17:42
  */
 public class AiMessageCardHolder extends BaseViewHolder<CardAiMessageBinding> {
 
-    private AiMessageCard card;
-
     public AiMessageCardHolder(@NonNull CardAiMessageBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new AiMessageCard.Builder()
-            .setBinding(binding)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != AiMessageCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof ChatMessage bean)) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        ChatMessage bean = (ChatMessage) data.getData();
-        card.setData(bean);
-    }
 
-    @Override
-    public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
-        super.cleanup();
+        AiMessageCard.bind(binding, bean);
     }
 }

@@ -6,7 +6,7 @@
 
     <TextView
         android:id="@+id/tv_title"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/activity_vertical_margin_s"
         android:ellipsize="end"
@@ -18,9 +18,8 @@
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recycler_grid"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
         android:layout_marginBottom="@dimen/activity_vertical_margin_m"
         android:nestedScrollingEnabled="false"
         android:overScrollMode="never" />

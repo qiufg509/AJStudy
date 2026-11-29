@@ -8,49 +8,30 @@ import com.qiufengguang.ajstudy.data.model.SelectThemeCardBean;
 import com.qiufengguang.ajstudy.databinding.CardSelectThemeBinding;
 
 /**
- * 选择主题卡片的ViewHolder
+ * 选择主题卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 SelectThemeCard 组件
  *
  * @author qiufengguang
  * @since 2026/3/9 23:41
  */
 public class SelectThemeCardHolder extends BaseViewHolder<CardSelectThemeBinding> {
 
-    private SelectThemeCard card;
-
     public SelectThemeCardHolder(@NonNull CardSelectThemeBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new SelectThemeCard.Builder()
-            .setBinding(binding)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != SelectThemeCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof SelectThemeCardBean bean)) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        SelectThemeCardBean bean = (SelectThemeCardBean) data.getData();
-        card.setData(bean);
+
+        SelectThemeCard.bind(binding, bean);
     }
 
     @Override
     public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
+        binding.getRoot().setOnClickListener(null);
         super.cleanup();
     }
 }

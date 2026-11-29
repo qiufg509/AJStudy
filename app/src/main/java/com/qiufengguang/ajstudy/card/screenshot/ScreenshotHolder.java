@@ -8,7 +8,8 @@ import com.qiufengguang.ajstudy.data.model.ScreenshotCardBean;
 import com.qiufengguang.ajstudy.databinding.CardScreenshotBinding;
 
 /**
- * 截图卡片的ViewHolder
+ * 截图卡片的 ViewHolder
+ * [架构优化]：解耦业务逻辑到 ScreenshotCard 控制器
  *
  * @author qiufengguang
  * @since 2026/3/1 16:48
@@ -22,27 +23,16 @@ public class ScreenshotHolder extends BaseViewHolder<CardScreenshotBinding> {
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new ScreenshotCard.Builder()
-            .setRecyclerView(binding.recyclerView)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != ScreenshotCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof ScreenshotCardBean bean) || data.getLayoutId() != ScreenshotCard.LAYOUT_ID) {
             return;
         }
+
         if (card == null) {
-            initCard();
+            card = new ScreenshotCard(binding);
         }
-        ScreenshotCardBean bean = (ScreenshotCardBean) data.getData();
-        card.setData(bean);
+
+        card.bind(bean);
     }
 
     @Override

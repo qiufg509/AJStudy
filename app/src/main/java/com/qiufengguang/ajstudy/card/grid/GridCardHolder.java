@@ -2,9 +2,7 @@ package com.qiufengguang.ajstudy.card.grid;
 
 import androidx.annotation.NonNull;
 
-import com.qiufengguang.ajstudy.R;
 import com.qiufengguang.ajstudy.card.base.BaseViewHolder;
-import com.qiufengguang.ajstudy.card.base.GridDecoration;
 import com.qiufengguang.ajstudy.data.base.LayoutData;
 import com.qiufengguang.ajstudy.data.model.GridCardBean;
 import com.qiufengguang.ajstudy.databinding.CardGridBinding;
@@ -12,7 +10,8 @@ import com.qiufengguang.ajstudy.databinding.CardGridBinding;
 import java.util.List;
 
 /**
- * 格网卡片的ViewHolder
+ * 格网卡片的 ViewHolder
+ * [架构优化]：解耦业务逻辑到 GridCard 控制器
  *
  * @author qiufengguang
  * @since 2026/1/19 14:03
@@ -26,35 +25,18 @@ public class GridCardHolder extends BaseViewHolder<CardGridBinding> {
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        int spacing = itemView.getResources().getDimensionPixelSize(
-            R.dimen.activity_horizontal_margin_s);
-        card = new GridCard.Builder()
-            .setRecyclerView(binding.recyclerGrid)
-            .setTitleView(binding.tvTitle)
-            .setSpacingBuilder(
-                new GridDecoration.Builder().horizontalSpacing(spacing)
-            )
-            .setListener(this::onCommonClickListener)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || !data.isCollection()
-            || data.getLayoutId() != GridCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof List<?> list) || data.getLayoutId() != GridCard.LAYOUT_ID) {
             return;
         }
+
         if (card == null) {
-            initCard();
+            card = new GridCard(binding);
         }
+
         @SuppressWarnings("unchecked")
-        List<GridCardBean> beans = (List<GridCardBean>) data.getData();
-        card.setData(beans, data.getName());
+        List<GridCardBean> beans = (List<GridCardBean>) list;
+        card.bind(beans, data.getName(), this::onCommonClickListener);
     }
 
     @Override

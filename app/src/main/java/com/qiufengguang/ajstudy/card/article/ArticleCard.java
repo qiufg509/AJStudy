@@ -17,11 +17,11 @@ import com.qiufengguang.ajstudy.data.model.ArticleCardBean;
 import com.qiufengguang.ajstudy.databinding.CardArticleBinding;
 import com.qiufengguang.ajstudy.global.Constant;
 
-import java.lang.ref.WeakReference;
 import java.util.Map;
 
 /**
- * 文章卡片
+ * 文章卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/3/11 17:02
@@ -32,59 +32,34 @@ public class ArticleCard extends Card {
      */
     public static final int LAYOUT_ID = 23;
 
-    private ArticleCardBean bean;
-
-    private WeakReference<CardArticleBinding> bindingRef;
-
-    private OnItemClickListener<ArticleCardBean> listener;
-
-    private ArticleCard() {
+    /**
+     * 核心绑定逻辑
+     */
+    public static void bind(@NonNull CardArticleBinding binding, @NonNull ArticleCardBean bean, OnItemClickListener<ArticleCardBean> listener) {
+        renderUI(binding, bean);
+        renderActions(binding, bean, listener);
     }
 
-    public void setData(ArticleCardBean bean) {
-        this.bean = bean;
-        this.show();
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardArticleBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
+    private static void renderUI(CardArticleBinding binding, ArticleCardBean bean) {
         binding.tvTitle.setText(bean.getTitle());
         binding.tvContent.setText(bean.getContent());
         binding.tvSource.setText(bean.getAuthor());
-        if (!TextUtils.isEmpty(bean.getAuthor())) {
-            Glide.with(binding.getRoot().getContext())
-                .load(bean.getImageUrl())
-                .placeholder(R.drawable.placeholder_image_16_9)
-                .into(binding.ivCover);
-        } else {
-            binding.ivCover.setImageResource(R.drawable.placeholder_image_16_9);
-        }
+
+        // 统一 Glide 处理，防止脏数据残留
+        Object imageSource = TextUtils.isEmpty(bean.getImageUrl()) ? R.drawable.placeholder_image_16_9 : bean.getImageUrl();
+        Glide.with(binding.ivCover.getContext())
+            .load(imageSource)
+            .placeholder(R.drawable.placeholder_image_16_9)
+            .centerCrop()
+            .into(binding.ivCover);
+    }
+
+    private static void renderActions(CardArticleBinding binding, ArticleCardBean bean, OnItemClickListener<ArticleCardBean> listener) {
         binding.getRoot().setOnClickListener(v -> {
-            if (listener != null && bean != null) {
+            if (listener != null) {
                 listener.onItemClick(v.getContext(), bean);
             }
         });
-    }
-
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (bindingRef != null) {
-            bindingRef.clear();
-            bindingRef = null;
-        }
-        bean = null;
     }
 
     public static class Creator implements CardCreator {
@@ -95,48 +70,9 @@ public class ArticleCard extends Card {
             return new ArticleCardHolder(binding);
         }
 
+        @Override
         public Map<Integer, Integer> getSpanSizeInGridPage() {
             return getSpanSizeMap(Constant.Pln.DEF_4, Constant.Pln.DEF_8, Constant.Pln.DEF_12);
         }
     }
-
-    public static class Builder {
-        private CardArticleBinding binding;
-
-        private OnItemClickListener<ArticleCardBean> listener;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardArticleBinding
-         * @ Builder
-         */
-        public ArticleCard.Builder setBinding(CardArticleBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        /**
-         * 设置点击监听
-         *
-         * @param listener {@link OnItemClickListener}
-         * @return Builder
-         */
-        public ArticleCard.Builder setListener(OnItemClickListener<ArticleCardBean> listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public ArticleCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            ArticleCard wrapper = new ArticleCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            wrapper.listener = this.listener;
-            return wrapper;
-        }
-    }
 }
-

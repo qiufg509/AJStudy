@@ -8,7 +8,8 @@ import com.qiufengguang.ajstudy.data.model.CommentCardBean;
 import com.qiufengguang.ajstudy.databinding.CardCommentBinding;
 
 /**
- * 评论卡片的ViewHolder
+ * 评论卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 CommentCard 控制器
  *
  * @author qiufengguang
  * @since 2026/3/1 17:31
@@ -22,28 +23,16 @@ public class CommentCardHolder extends BaseViewHolder<CardCommentBinding> {
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new CommentCard.Builder()
-            .setBinding(binding)
-            .setListener(this::onCommonClickListener)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != CommentCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof CommentCardBean bean)) {
             return;
         }
+
         if (card == null) {
-            initCard();
+            card = new CommentCard(binding);
         }
-        CommentCardBean bean = (CommentCardBean) data.getData();
-        card.setData(bean);
+
+        card.bind(bean, this::onCommonClickListener);
     }
 
     @Override

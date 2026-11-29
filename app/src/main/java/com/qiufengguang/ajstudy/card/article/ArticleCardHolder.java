@@ -8,50 +8,31 @@ import com.qiufengguang.ajstudy.data.model.ArticleCardBean;
 import com.qiufengguang.ajstudy.databinding.CardArticleBinding;
 
 /**
- * 文章卡片的ViewHolder
+ * 文章卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 ArticleCard 组件
  *
  * @author qiufengguang
  * @since 2026/3/11 16:57
  */
 public class ArticleCardHolder extends BaseViewHolder<CardArticleBinding> {
 
-    private ArticleCard card;
-
     public ArticleCardHolder(@NonNull CardArticleBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new ArticleCard.Builder()
-            .setBinding(binding)
-            .setListener(this::onCommonClickListener)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != ArticleCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof ArticleCardBean bean)) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        ArticleCardBean bean = (ArticleCardBean) data.getData();
-        card.setData(bean);
+
+        // 委托给 ArticleCard 的静态方法进行绑定
+        ArticleCard.bind(binding, bean, this::onCommonClickListener);
     }
 
     @Override
     public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
+        binding.getRoot().setOnClickListener(null);
         super.cleanup();
     }
 }

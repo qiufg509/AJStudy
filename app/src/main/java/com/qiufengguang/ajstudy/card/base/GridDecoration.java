@@ -8,45 +8,19 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 /**
- * 格网列表间距
- *
- * @author qiufengguang
- * @since 2025/12/28 17:42
+ * 格网列表间距工具
+ * [架构修复]：采用等分间距算法，确保所有 item 宽度一致且两侧对齐
  */
 public class GridDecoration extends RecyclerView.ItemDecoration {
-    /**
-     * 网格列数
-     */
     private final int spanCount;
-    /**
-     * 水平间距（item间距）
-     */
     private final int horizontalSpacing;
-    /**
-     * 垂直间距（行间距）
-     */
     private final int verticalSpacing;
-    /**
-     * 起始边间距（左边或右边，取决于布局方向）
-     */
     private final int startSpacing;
-    /**
-     * 结束边间距（右边或左边，取决于布局方向）
-     */
     private final int endSpacing;
-    /**
-     * 顶部间距
-     */
     private final int topSpacing;
-    /**
-     * 底部间距
-     */
     private final int bottomSpacing;
 
-    public GridDecoration(Builder builder) {
-        if (builder.spanCount <= 0) {
-            throw new IllegalArgumentException("spanCount must be greater than 0.");
-        }
+    private GridDecoration(Builder builder) {
         this.spanCount = builder.spanCount;
         this.horizontalSpacing = builder.horizontalSpacing;
         this.verticalSpacing = builder.verticalSpacing;
@@ -57,80 +31,42 @@ public class GridDecoration extends RecyclerView.ItemDecoration {
     }
 
     @Override
-    public void getItemOffsets(
-        @NonNull Rect outRect,
-        @NonNull View view,
-        RecyclerView parent,
-        @NonNull RecyclerView.State state
-    ) {
+    public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, RecyclerView parent, @NonNull RecyclerView.State state) {
         int position = parent.getChildAdapterPosition(view);
-        if (position == RecyclerView.NO_POSITION) {
-            return;
-        }
-
-        if (!(parent.getLayoutManager() instanceof GridLayoutManager)) {
+        if (position == RecyclerView.NO_POSITION || !(parent.getLayoutManager() instanceof GridLayoutManager)) {
             return;
         }
 
         int column = position % spanCount;
-        int totalItemCount = state.getItemCount();
-        int rowCount = (totalItemCount + spanCount - 1) / spanCount;
+        
+        // --- 水平间距等分算法 (核心修复) ---
+        // 每一列减去的间距总额是一样的，从而保证 item 物理宽度一致
+        if (horizontalSpacing > 0) {
+            outRect.left = column * horizontalSpacing / spanCount;
+            outRect.right = horizontalSpacing - (column + 1) * horizontalSpacing / spanCount;
+        }
+        
+        // 补偿边缘边距 (GridCard 场景下 start/end 通常为 0)
+        if (column == 0) outRect.left += startSpacing;
+        if (column == spanCount - 1) outRect.right += endSpacing;
+
+        // --- 垂直间距 ---
         int currentRow = position / spanCount;
-
-        // 计算水平间距
-        int leftSpacing;
-        int rightSpacing;
-
-        if (spanCount == 1) {
-            // 只有一列时，左右使用完整的间距
-            leftSpacing = startSpacing;
-            rightSpacing = endSpacing;
-        } else {
-            // 多列时，第一列左侧使用起始间距，其他列左侧使用水平间距的一半
-            leftSpacing = column == 0 ? startSpacing : horizontalSpacing / 2;
-
-            // 最后一列右侧使用结束间距，其他列右侧使用水平间距的一半
-            rightSpacing = column == spanCount - 1 ? endSpacing : horizontalSpacing / 2;
-
-            // 对于中间列，左右各一半水平间距
-            if (column > 0 && column < spanCount - 1) {
-                leftSpacing = horizontalSpacing / 2;
-                rightSpacing = horizontalSpacing / 2;
-            }
-        }
-
-        // 计算垂直间距
-        int topSpacingValue;
-        int bottomSpacingValue;
-
+        int rowCount = (state.getItemCount() + spanCount - 1) / spanCount;
+        
         if (rowCount == 1) {
-            // 只有一行时，上下使用完整的间距
-            topSpacingValue = topSpacing;
-            bottomSpacingValue = bottomSpacing;
+            outRect.top = topSpacing;
+            outRect.bottom = bottomSpacing;
         } else {
-            // 第一行顶部使用顶部间距，其他行顶部使用垂直间距的一半
-            topSpacingValue = currentRow == 0 ? topSpacing : verticalSpacing / 2;
-
-            // 最后一行底部使用底部间距，其他行底部使用垂直间距的一半
-            bottomSpacingValue = currentRow == rowCount - 1 ? bottomSpacing : verticalSpacing / 2;
-
-            // 对于中间行，上下各一半垂直间距
+            outRect.top = (currentRow == 0) ? topSpacing : verticalSpacing / 2;
+            outRect.bottom = (currentRow == rowCount - 1) ? bottomSpacing : verticalSpacing / 2;
             if (currentRow > 0 && currentRow < rowCount - 1) {
-                topSpacingValue = verticalSpacing / 2;
-                bottomSpacingValue = verticalSpacing / 2;
+                outRect.top = verticalSpacing / 2;
+                outRect.bottom = verticalSpacing / 2;
             }
         }
-
-        // 设置间距
-        outRect.left = leftSpacing;
-        outRect.right = rightSpacing;
-        outRect.top = topSpacingValue;
-        outRect.bottom = bottomSpacingValue;
     }
 
-    /**
-     * Builder 类用于创建 GridDecoration
-     */
     public static class Builder {
         private int spanCount;
         private int horizontalSpacing = 0;
@@ -140,136 +76,19 @@ public class GridDecoration extends RecyclerView.ItemDecoration {
         private int topSpacing = 0;
         private int bottomSpacing = 0;
 
-        public Builder() {
-        }
+        public Builder() {}
+        public Builder(int spanCount) { this.spanCount = spanCount; }
 
-        /**
-         * 构造函数，传入网格列数
-         *
-         * @param spanCount 网格列数
-         */
-        public Builder(int spanCount) {
-            this.spanCount = spanCount;
-        }
+        public Builder setSpanCount(int spanCount) { this.spanCount = spanCount; return this; }
+        public Builder horizontalSpacing(int h) { this.horizontalSpacing = h; return this; }
+        public Builder verticalSpacing(int v) { this.verticalSpacing = v; return this; }
+        public Builder startSpacing(int s) { this.startSpacing = s; return this; }
+        public Builder endSpacing(int e) { this.endSpacing = e; return this; }
+        public Builder sideSpacing(int s) { this.startSpacing = s; this.endSpacing = s; return this; }
+        public Builder topSpacing(int t) { this.topSpacing = t; return this; }
+        public Builder bottomSpacing(int b) { this.bottomSpacing = b; return this; }
+        public Builder verticalEdgeSpacing(int v) { this.topSpacing = v; this.bottomSpacing = v; return this; }
 
-        /**
-         * 设置格网列数
-         *
-         * @param spanCount 列数
-         */
-        public void setSpanCount(int spanCount) {
-            this.spanCount = spanCount;
-        }
-
-        /**
-         * 设置item水平和垂直间距（相同值）
-         *
-         * @param spacing 间距值
-         * @return Builder
-         */
-        public Builder spacing(int spacing) {
-            this.horizontalSpacing = spacing;
-            this.verticalSpacing = spacing;
-            return this;
-        }
-
-        /**
-         * 设置水平间距
-         *
-         * @param horizontalSpacing 水平间距
-         * @return Builder
-         */
-        public Builder horizontalSpacing(int horizontalSpacing) {
-            this.horizontalSpacing = horizontalSpacing;
-            return this;
-        }
-
-        /**
-         * 设置垂直间距
-         *
-         * @param verticalSpacing 垂直间距
-         * @return Builder
-         */
-        public Builder verticalSpacing(int verticalSpacing) {
-            this.verticalSpacing = verticalSpacing;
-            return this;
-        }
-
-        /**
-         * 设置左边间距
-         *
-         * @param startSpacing 起始边间距
-         * @return Builder
-         */
-        public Builder startSpacing(int startSpacing) {
-            this.startSpacing = startSpacing;
-            return this;
-        }
-
-        /**
-         * 设置右边间距
-         *
-         * @param endSpacing 结束边间距
-         * @return Builder
-         */
-        public Builder endSpacing(int endSpacing) {
-            this.endSpacing = endSpacing;
-            return this;
-        }
-
-        /**
-         * 设置左右边间距（相同的值）
-         *
-         * @param sideSpacing 左右边间距
-         * @return Builder
-         */
-        public Builder sideSpacing(int sideSpacing) {
-            this.startSpacing = sideSpacing;
-            this.endSpacing = sideSpacing;
-            return this;
-        }
-
-        /**
-         * 设置顶部间距
-         *
-         * @param topSpacing 顶部间距
-         * @return Builder
-         */
-        public Builder topSpacing(int topSpacing) {
-            this.topSpacing = topSpacing;
-            return this;
-        }
-
-        /**
-         * 设置底部间距
-         *
-         * @param bottomSpacing 底部间距
-         * @return Builder
-         */
-        public Builder bottomSpacing(int bottomSpacing) {
-            this.bottomSpacing = bottomSpacing;
-            return this;
-        }
-
-        /**
-         * 设置上下间距（相同的值）
-         *
-         * @param verticalEdgeSpacing 上下间距
-         * @return Builder
-         */
-        public Builder verticalEdgeSpacing(int verticalEdgeSpacing) {
-            this.topSpacing = verticalEdgeSpacing;
-            this.bottomSpacing = verticalEdgeSpacing;
-            return this;
-        }
-
-        /**
-         * 创建 GridDecoration 实例
-         *
-         * @return GridDecoration
-         */
-        public GridDecoration build() {
-            return new GridDecoration(this);
-        }
+        public GridDecoration build() { return new GridDecoration(this); }
     }
 }

@@ -14,12 +14,12 @@ import com.qiufengguang.ajstudy.databinding.CardLuckyWheelBinding;
 import com.qiufengguang.ajstudy.global.Constant;
 import com.qiufengguang.ajstudy.view.LuckyWheel;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.Map;
 
 /**
- * 幸运转盘卡片
+ * 幸运转盘卡片 - 业务控制器
+ * [架构优化]：解耦 ViewBinding 的直接持有，强化生命周期管理
  *
  * @author qiufengguang
  * @since 2026/2/1 21:49
@@ -30,59 +30,38 @@ public class LuckyWheelCard extends Card {
      */
     public static final int LAYOUT_ID = 3;
 
-    private String cardTitle;
+    private final CardLuckyWheelBinding binding;
 
-    private List<LuckyWheelCardBean> beans;
-
-    private WeakReference<CardLuckyWheelBinding> bindingRef;
-
-    private LuckyWheel.AnimationEndListener listener;
-
-    private LuckyWheelCard() {
+    public LuckyWheelCard(@NonNull CardLuckyWheelBinding binding) {
+        this.binding = binding;
     }
 
-    public void setData(List<LuckyWheelCardBean> beans, String cardTitle) {
-        this.cardTitle = cardTitle;
-        this.beans = beans;
-        this.show();
-    }
-
-    public void show() {
-        if (this.beans == null || bindingRef == null) {
+    /**
+     * 绑定数据与逻辑
+     */
+    public void bind(List<LuckyWheelCardBean> beans, String cardTitle, LuckyWheel.AnimationEndListener listener) {
+        if (beans == null || beans.isEmpty()) {
             return;
         }
-        CardLuckyWheelBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
-        binding.tvTitle.setText(cardTitle);
-        binding.luckyWheel.setBeans(this.beans);
+        
+        // 渲染 UI
+        binding.tvTitle.setText(cardTitle != null ? cardTitle : "");
+        binding.luckyWheel.setBeans(beans);
         binding.luckyWheel.setAnimationEndListener(listener);
     }
 
-
     /**
      * 释放资源
-     * 页面onDestroyView或ViewHolder销毁时调用
+     * 在 ViewHolder 销毁或解绑时由 Holder 调用
      */
     public void release() {
-        if (bindingRef != null) {
-            CardLuckyWheelBinding binding = bindingRef.get();
-            if (binding != null) {
-                // 仅显式停止动画和清理 Glide 任务，不要手动回收位图
-                binding.luckyWheel.release();
-            }
-            bindingRef.clear();
-            bindingRef = null;
-        }
-        
-        // 关键修复：移除对 beans 内部位图的手动 recycle() 调用。
-        // 这些位图由 Glide 负责管理其生命周期，手动 recycle() 会导致 Glide 在复用或清理时崩溃。
-        // 只需清空引用即可。
-        beans = null;
-        listener = null;
+        // 显式停止动画和清理 Glide 任务
+        binding.luckyWheel.release();
     }
 
+    /**
+     * Creator 负责实例化生命周期内唯一的 ViewHolder
+     */
     public static class Creator implements CardCreator {
         @Override
         public BaseViewHolder<?> create(@NonNull ViewGroup parent, LifecycleOwner lifecycleOwner) {
@@ -94,45 +73,6 @@ public class LuckyWheelCard extends Card {
         @Override
         public Map<Integer, Integer> getSpanSizeInGridPage() {
             return getSpanSizeMap(Constant.Pln.DEF_4, Constant.Pln.DEF_8, Constant.Pln.DEF_12);
-        }
-    }
-
-    public static class Builder {
-        private CardLuckyWheelBinding binding;
-
-        private LuckyWheel.AnimationEndListener listener;
-
-        /**
-         * 卡片布局viewbinding
-         *
-         * @param binding CardLuckyWheelBinding
-         * @ Builder
-         */
-        public LuckyWheelCard.Builder setBinding(CardLuckyWheelBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        /**
-         * 转动结束监听
-         *
-         * @param listener {@link com.qiufengguang.ajstudy.view.LuckyWheel.AnimationEndListener}
-         * @return Builder
-         */
-        public LuckyWheelCard.Builder setListener(LuckyWheel.AnimationEndListener listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public LuckyWheelCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            LuckyWheelCard wrapper = new LuckyWheelCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            wrapper.listener = this.listener;
-            return wrapper;
         }
     }
 }

@@ -2,6 +2,7 @@ package com.qiufengguang.ajstudy.card.recommend;
 
 import android.text.TextUtils;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -17,91 +18,44 @@ import com.qiufengguang.ajstudy.data.model.RecommendCardBean;
 import com.qiufengguang.ajstudy.databinding.CardRecommendBinding;
 import com.qiufengguang.ajstudy.global.Constant;
 
-import java.lang.ref.WeakReference;
 import java.util.Map;
 
 /**
- * 推荐卡片
+ * 推荐卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
- * @since 2026/3/1 17:24
  */
 public class RecommendCard extends Card {
-    /**
-     * 卡片唯一id
-     */
     public static final int LAYOUT_ID = 18;
 
-    private RecommendCardBean bean;
-
-    private WeakReference<CardRecommendBinding> bindingRef;
-
-    private OnItemClickListener<RecommendCardBean> listener;
-
-    private RecommendCard() {
+    public static void bind(@NonNull CardRecommendBinding binding, @NonNull RecommendCardBean bean, OnItemClickListener<RecommendCardBean> listener) {
+        renderUI(binding, bean);
+        renderActions(binding, bean, listener);
     }
 
-    public void setData(RecommendCardBean bean) {
-        this.bean = bean;
-        this.show();
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardRecommendBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
-
+    private static void renderUI(CardRecommendBinding binding, RecommendCardBean bean) {
         binding.tvAppName.setText(bean.getName());
         binding.tvDescription.setText(bean.getMemo());
         binding.tvRating.setText(bean.getScore());
-        binding.tvRating.setText(bean.getScore());
         binding.rbRating.setRating(bean.getStars());
 
-        if (!TextUtils.isEmpty(bean.getIcon())) {
-            Glide.with(binding.ivAppIcon.getContext())
-                .load(bean.getIcon())
-                .centerCrop()
-                .placeholder(R.drawable.placeholder_icon_m)
-                .into(binding.ivAppIcon);
-        } else {
-            binding.ivAppIcon.setImageResource(R.drawable.placeholder_icon_m);
-        }
-        // 设置点击事件
-        binding.getRoot().setOnClickListener(v -> {
-            if (listener != null && bean != null) {
-                listener.onItemClick(v.getContext(), bean);
-            }
-        });
-        binding.btnInstall.setOnClickListener(v -> {
-            if (listener != null && bean != null) {
-                listener.onItemClick(v.getContext(), bean);
-            }
-        });
+        Object iconSource = TextUtils.isEmpty(bean.getIcon()) ? R.drawable.placeholder_icon_m : bean.getIcon();
+        Glide.with(binding.ivAppIcon.getContext())
+            .load(iconSource)
+            .centerCrop()
+            .placeholder(R.drawable.placeholder_icon_m)
+            .into(binding.ivAppIcon);
     }
 
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (bindingRef != null) {
-            CardRecommendBinding binding = bindingRef.get();
-            if (binding != null) {
-                binding.btnInstall.setOnClickListener(null);
-                binding.getRoot().setOnClickListener(null);
-                bindingRef.clear();
+    private static void renderActions(CardRecommendBinding binding, RecommendCardBean bean, OnItemClickListener<RecommendCardBean> listener) {
+        View.OnClickListener clickListener = v -> {
+            if (listener != null) {
+                listener.onItemClick(v.getContext(), bean);
             }
-            bindingRef = null;
-        }
-        bean = null;
-        listener = null;
+        };
+        binding.getRoot().setOnClickListener(clickListener);
+        binding.btnInstall.setOnClickListener(clickListener);
     }
 
     public static class Creator implements CardCreator {
@@ -117,44 +71,4 @@ public class RecommendCard extends Card {
             return getSpanSizeMap(Constant.Pln.DEF_4, Constant.Pln.DEF_8, Constant.Pln.DEF_12);
         }
     }
-
-    public static class Builder {
-        private CardRecommendBinding binding;
-
-        private OnItemClickListener<RecommendCardBean> listener;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardRecommendBinding
-         * @ Builder
-         */
-        public RecommendCard.Builder setBinding(CardRecommendBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        /**
-         * 设置点击监听
-         *
-         * @param listener {@link OnItemClickListener}
-         * @return Builder
-         */
-        public RecommendCard.Builder setListener(OnItemClickListener<RecommendCardBean> listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public RecommendCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            RecommendCard wrapper = new RecommendCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            wrapper.listener = this.listener;
-            return wrapper;
-        }
-    }
 }
-

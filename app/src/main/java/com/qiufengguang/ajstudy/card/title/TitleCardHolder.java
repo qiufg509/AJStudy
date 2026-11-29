@@ -1,55 +1,30 @@
 package com.qiufengguang.ajstudy.card.title;
 
 import androidx.annotation.NonNull;
-import androidx.lifecycle.LifecycleOwner;
 
 import com.qiufengguang.ajstudy.card.base.BaseViewHolder;
 import com.qiufengguang.ajstudy.data.base.LayoutData;
 import com.qiufengguang.ajstudy.databinding.CardTitleBinding;
 
 /**
- * 标题卡的ViewHolder
+ * 标题卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 TitleCard 组件
  *
  * @author qiufengguang
  * @since 2026/2/25 21:04
  */
 public class TitleCardHolder extends BaseViewHolder<CardTitleBinding> {
 
-    private TitleCard card;
-
     public TitleCardHolder(@NonNull CardTitleBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
+    public void bind(LayoutData<?> data) {
+        if (data == null || data.getLayoutId() != TitleCard.LAYOUT_ID) {
             return;
         }
-        card = new TitleCard.Builder()
-            .setTvTitle(binding.tvTitle)
-            .create();
-        card.show();
-    }
 
-    @Override
-    public boolean bind(LayoutData<?> data, LifecycleOwner lifecycleOwner) {
-        if (data == null || data.isCollection() || data.getLayoutId() != TitleCard.LAYOUT_ID) {
-            return false;
-        }
-        if (card == null) {
-            initCard();
-        }
-        card.setData(data.getName());
-        return true;
-    }
-
-    @Override
-    public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
-        super.cleanup();
+        TitleCard.bind(binding, data.getName());
     }
 }

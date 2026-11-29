@@ -8,53 +8,30 @@ import com.qiufengguang.ajstudy.data.model.GraphicCardBean;
 import com.qiufengguang.ajstudy.databinding.CardGraphicMBinding;
 
 /**
- * 中尺寸图文卡的ViewHolder
+ * 中尺寸图文卡的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 GraphicCardM 组件
  *
  * @author qiufengguang
  * @since 2026/2/25 20:38
  */
 public class GraphicCardMHolder extends BaseViewHolder<CardGraphicMBinding> {
 
-    private GraphicCardM card;
-
     public GraphicCardMHolder(@NonNull CardGraphicMBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new GraphicCardM.Builder()
-            .setRoot(binding.getRoot())
-            .setTvTitle(binding.tvTitle)
-            .setTvSubTitle(binding.tvSubtitle)
-            .setIvPic(binding.ivPic)
-            .setListener(this::onCommonClickListener)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != GraphicCardM.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof GraphicCardBean bean)) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        GraphicCardBean bean = (GraphicCardBean) data.getData();
-        card.setData(bean);
+
+        GraphicCardM.bind(binding, bean, this::onCommonClickListener);
     }
 
     @Override
     public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
+        binding.getRoot().setOnClickListener(null);
         super.cleanup();
     }
 }

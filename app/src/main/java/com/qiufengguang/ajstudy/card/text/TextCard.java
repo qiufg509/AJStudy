@@ -12,10 +12,9 @@ import com.qiufengguang.ajstudy.card.base.CardCreator;
 import com.qiufengguang.ajstudy.data.model.TextCardBean;
 import com.qiufengguang.ajstudy.databinding.CardTextBinding;
 
-import java.lang.ref.WeakReference;
-
 /**
- * 纯文字卡片
+ * 纯文字卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/3/1 16:35
@@ -26,46 +25,12 @@ public class TextCard extends Card {
      */
     public static final int LAYOUT_ID = 17;
 
-    private String cardTitle;
-
-    private TextCardBean bean;
-
-    private WeakReference<CardTextBinding> bindingRef;
-
-    private TextCard() {
-    }
-
-    public void setData(TextCardBean bean, String cardTitle) {
-        this.cardTitle = cardTitle;
-        this.bean = bean;
-        this.show();
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardTextBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
-        binding.tvTitle.setText(cardTitle);
-        binding.tvContent.setText(bean.getText());
-    }
-
     /**
-     * 释放资源
-     * 页面onDestroyView时调用
+     * 静态绑定逻辑
      */
-    public void release() {
-        if (bindingRef != null) {
-            bindingRef.clear();
-            bindingRef = null;
-        }
-        bean = null;
+    public static void bind(@NonNull CardTextBinding binding, @NonNull TextCardBean bean, String cardTitle) {
+        binding.tvTitle.setText(cardTitle != null ? cardTitle : "");
+        binding.tvContent.setText(bean.getText());
     }
 
     public static class Creator implements CardCreator {
@@ -76,30 +41,4 @@ public class TextCard extends Card {
             return new TextCardHolder(binding);
         }
     }
-
-    public static class Builder {
-        private CardTextBinding binding;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardTextBinding
-         * @ Builder
-         */
-        public TextCard.Builder setBinding(CardTextBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        public TextCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            TextCard wrapper = new TextCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            return wrapper;
-        }
-    }
 }
-

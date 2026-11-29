@@ -13,10 +13,9 @@ import com.qiufengguang.ajstudy.data.model.ChatMessage;
 import com.qiufengguang.ajstudy.databinding.CardAiMessageBinding;
 import com.qiufengguang.ajstudy.utils.MarkwonHelper;
 
-import java.lang.ref.WeakReference;
-
 /**
- * AI对话页-AI助手消息卡片
+ * AI对话页-AI助手消息卡片 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/3/30 17:41
@@ -27,43 +26,12 @@ public class AiMessageCard extends Card {
      */
     public static final int LAYOUT_ID = 26;
 
-    private ChatMessage bean;
-
-    private WeakReference<CardAiMessageBinding> bindingRef;
-
-    private AiMessageCard() {
-    }
-
-    public void setData(ChatMessage bean) {
-        this.bean = bean;
-        this.show();
-    }
-
-    public void show() {
-        if (this.bean == null) {
-            return;
-        }
-        if (bindingRef == null) {
-            return;
-        }
-        CardAiMessageBinding binding = bindingRef.get();
-        if (binding == null) {
-            return;
-        }
+    /**
+     * 静态绑定逻辑
+     */
+    public static void bind(@NonNull CardAiMessageBinding binding, @NonNull ChatMessage bean) {
         MarkwonHelper.getInstanceSync(binding.getRoot().getContext())
             .setMarkdown(binding.tvContent, bean.getContent());
-    }
-
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (bindingRef != null) {
-            bindingRef.clear();
-            bindingRef = null;
-        }
-        bean = null;
     }
 
     public static class Creator implements CardCreator {
@@ -74,30 +42,4 @@ public class AiMessageCard extends Card {
             return new AiMessageCardHolder(binding);
         }
     }
-
-    public static class Builder {
-        private CardAiMessageBinding binding;
-
-        /**
-         * 设置卡片布局viewbinding
-         *
-         * @param binding CardAiMessageBinding
-         * @ Builder
-         */
-        public AiMessageCard.Builder setBinding(CardAiMessageBinding binding) {
-            this.binding = binding;
-            return this;
-        }
-
-        public AiMessageCard create() {
-            if (this.binding == null) {
-                throw new UnsupportedOperationException(
-                    "binding is null, call setBinding first.");
-            }
-            AiMessageCard wrapper = new AiMessageCard();
-            wrapper.bindingRef = new WeakReference<>(binding);
-            return wrapper;
-        }
-    }
 }
-

@@ -2,10 +2,7 @@ package com.qiufengguang.ajstudy.card.graphicl;
 
 import android.text.TextUtils;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ImageView;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LifecycleOwner;
@@ -20,12 +17,11 @@ import com.qiufengguang.ajstudy.data.model.GraphicCardBean;
 import com.qiufengguang.ajstudy.databinding.CardGraphicLBinding;
 import com.qiufengguang.ajstudy.global.Constant;
 
-import java.lang.ref.WeakReference;
 import java.util.Map;
 
 /**
- * 大尺寸图文卡
- * [性能专家重构]：复用全局 ImageUtils 配置，消除内存抖动
+ * 大尺寸图文卡 - 业务逻辑组件
+ * [架构优化]：转为无状态组件，提升绑定性能
  *
  * @author qiufengguang
  * @since 2026/2/6 23:23
@@ -36,67 +32,32 @@ public class GraphicCardL extends Card {
      */
     public static final int LAYOUT_ID = 7;
 
-    private WeakReference<View> rootRef;
-    private WeakReference<TextView> titleRef;
-    private WeakReference<TextView> subTitleRef;
-    private WeakReference<ImageView> picRef;
-
-    private GraphicCardBean bean;
-
-    private OnItemClickListener<GraphicCardBean> listener;
-
-    private GraphicCardL() {
+    /**
+     * 核心绑定逻辑
+     */
+    public static void bind(@NonNull CardGraphicLBinding binding, @NonNull GraphicCardBean bean, OnItemClickListener<GraphicCardBean> listener) {
+        renderUI(binding, bean);
+        renderActions(binding, bean, listener);
     }
 
-    public void setData(GraphicCardBean bean) {
-        this.bean = bean;
-        show();
+    private static void renderUI(CardGraphicLBinding binding, GraphicCardBean bean) {
+        binding.tvTitle.setText(bean.getTitle());
+        binding.tvSubtitle.setText(bean.getSubtitle());
+
+        // 统一 Glide 处理，解决复用残留问题
+        Object imageSource = TextUtils.isEmpty(bean.getImageUrl()) ? R.drawable.placeholder_image_1_1 : bean.getImageUrl();
+        Glide.with(binding.ivPic.getContext())
+            .load(imageSource)
+            .placeholder(R.drawable.placeholder_image_1_1)
+            .into(binding.ivPic);
     }
 
-    public void show() {
-        if (bean == null) {
-            return;
-        }
-        if (titleRef != null) {
-            TextView view = titleRef.get();
-            if (view != null) {
-                view.setText(bean.getTitle());
+    private static void renderActions(CardGraphicLBinding binding, GraphicCardBean bean, OnItemClickListener<GraphicCardBean> listener) {
+        binding.getRoot().setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onItemClick(v.getContext(), bean);
             }
-        }
-
-        if (subTitleRef != null) {
-            TextView view = subTitleRef.get();
-            if (view != null) {
-                view.setText(bean.getSubtitle());
-            }
-        }
-
-        if (rootRef != null) {
-            View view = rootRef.get();
-            if (view != null) {
-                view.setOnClickListener(v -> {
-                    if (listener != null && bean != null) {
-                        listener.onItemClick(v.getContext(), bean);
-                    }
-                });
-            }
-        }
-
-        if (picRef == null) {
-            return;
-        }
-        ImageView imageView = picRef.get();
-        if (imageView == null) {
-            return;
-        }
-        if (!TextUtils.isEmpty(bean.getImageUrl())) {
-            Glide.with(imageView.getContext())
-                .load(bean.getImageUrl())
-                .placeholder(R.drawable.placeholder_image_1_1)
-                .into(imageView);
-        } else {
-            imageView.setImageResource(R.drawable.placeholder_image_1_1);
-        }
+        });
     }
 
     public static class Creator implements CardCreator {
@@ -110,111 +71,6 @@ public class GraphicCardL extends Card {
         @Override
         public Map<Integer, Integer> getSpanSizeInGridPage() {
             return getSpanSizeMap(Constant.Pln.DEF_4, Constant.Pln.DEF_8, Constant.Pln.DEF_12);
-        }
-    }
-
-    public static class Builder {
-        private View root;
-        private TextView tvTitle;
-        private TextView tvSubTitle;
-        private ImageView ivPic;
-
-        private OnItemClickListener<GraphicCardBean> listener;
-
-        /**
-         * 设置大图文卡片根布局
-         *
-         * @param root View
-         * @return Builder
-         */
-        public GraphicCardL.Builder setRoot(View root) {
-            this.root = root;
-            return this;
-        }
-
-        /**
-         * 设置大图文卡片标题控件
-         *
-         * @param tvTitle TextView
-         * @return Builder
-         */
-        public GraphicCardL.Builder setTvTitle(TextView tvTitle) {
-            this.tvTitle = tvTitle;
-            return this;
-        }
-
-        /**
-         * 设置大图文卡片子标题控件
-         *
-         * @param tvSubTitle TextView
-         * @return Builder
-         */
-        public GraphicCardL.Builder setTvSubTitle(TextView tvSubTitle) {
-            this.tvSubTitle = tvSubTitle;
-            return this;
-        }
-
-        /**
-         * 设置大图文卡片图片控件
-         *
-         * @param ivPic ImageView
-         * @return Builder
-         */
-        public GraphicCardL.Builder setIvPic(ImageView ivPic) {
-            this.ivPic = ivPic;
-            return this;
-        }
-
-
-        /**
-         * 设置大图文卡片点击事件
-         *
-         * @param listener {@link OnItemClickListener}
-         * @return Builder
-         */
-        public GraphicCardL.Builder setListener(
-            OnItemClickListener<GraphicCardBean> listener) {
-            this.listener = listener;
-            return this;
-        }
-
-        public GraphicCardL create() {
-            if (this.tvTitle == null) {
-                throw new UnsupportedOperationException(
-                    "tvTitle is null, call setTvTitle first.");
-            }
-            GraphicCardL wrapper = new GraphicCardL();
-            if (this.root != null) {
-                wrapper.rootRef = new WeakReference<>(this.root);
-            }
-            wrapper.titleRef = new WeakReference<>(this.tvTitle);
-            if (this.tvSubTitle != null) {
-                wrapper.subTitleRef = new WeakReference<>(this.tvSubTitle);
-            }
-            if (this.ivPic != null) {
-                wrapper.picRef = new WeakReference<>(this.ivPic);
-            }
-            wrapper.listener = this.listener;
-            return wrapper;
-        }
-    }
-
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (titleRef != null) {
-            titleRef.clear();
-            titleRef = null;
-        }
-        if (subTitleRef != null) {
-            subTitleRef.clear();
-            subTitleRef = null;
-        }
-        if (picRef != null) {
-            picRef.clear();
-            picRef = null;
         }
     }
 }

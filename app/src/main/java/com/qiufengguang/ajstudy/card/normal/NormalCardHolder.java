@@ -8,50 +8,32 @@ import com.qiufengguang.ajstudy.data.model.NormalCardBean;
 import com.qiufengguang.ajstudy.databinding.CardNormalBinding;
 
 /**
- * 普通卡片的ViewHolder
+ * 普通卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 NormalCard 组件
  *
  * @author qiufengguang
  * @since 2026/1/29 19:40
  */
 public class NormalCardHolder extends BaseViewHolder<CardNormalBinding> {
 
-    private NormalCard card;
-
     public NormalCardHolder(@NonNull CardNormalBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new NormalCard.Builder()
-            .setBinding(binding)
-            .setListener(this::onCommonClickListener)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != NormalCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof NormalCardBean bean)) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        NormalCardBean bean = (NormalCardBean) data.getData();
-        card.setData(bean);
+
+        // 委托给 NormalCard 的静态方法进行绑定
+        NormalCard.bind(binding, bean, this::onCommonClickListener);
     }
 
     @Override
     public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
+        // 解绑点击事件，防止内存泄漏或意外触发
+        binding.getRoot().setOnClickListener(null);
         super.cleanup();
     }
 }

@@ -20,185 +20,74 @@ import com.qiufengguang.ajstudy.data.model.GraphicCardBean;
 import com.qiufengguang.ajstudy.databinding.CardGraphicLGridBinding;
 import com.qiufengguang.ajstudy.global.Constant;
 
-import java.lang.ref.WeakReference;
 import java.util.List;
 
 /**
- * 大图文格网卡
- * 包含多个大图文卡，内部处理栅格适配
+ * 大图文格网卡 - 业务控制器
+ * [架构优化]：控制器模式，管理大图文列表的网格展示
  *
  * @author qiufengguang
- * @since 2026/1/24 23:31
  */
 public class GraphicLGridCard extends Card {
-    /**
-     * 卡片唯一id
-     */
     public static final int LAYOUT_ID = 4;
 
-    private WeakReference<RecyclerView> recyclerViewRef;
-
-    private WeakReference<TextView> titleViewRef;
-
+    private final CardGraphicLGridBinding binding;
     private GraphicLGridCardAdapter adapter;
-
-    private int spanCount;
-
-    private GridDecoration.Builder spacingBuilder;
-
     private GridDecoration decor;
+    private final int spanCount;
 
-    private GraphicLGridCard() {
+    public GraphicLGridCard(@NonNull CardGraphicLGridBinding binding) {
+        this.binding = binding;
+        
+        int column = binding.getRoot().getResources().getInteger(R.integer.ajstudy_column_count);
+        this.spanCount = (column == Constant.Grid.COLUMN_DEFAULT) ? Constant.Pln.DEF_4 :
+                ((column == Constant.Grid.COLUMN_8) ? Constant.Pln.DEF_8 : Constant.Pln.DEF_12);
+                
+        initGrid();
     }
 
-    public void setData(List<GraphicCardBean> beans, String cardTitle) {
+    private void initGrid() {
+        RecyclerView recyclerView = binding.recyclerLgc;
+        recyclerView.setLayoutManager(new GridLayoutManager(recyclerView.getContext(), spanCount));
+        recyclerView.setHasFixedSize(true);
+
+        int spacing = recyclerView.getResources().getDimensionPixelSize(R.dimen.activity_horizontal_margin_s);
+        decor = new GridDecoration.Builder()
+                .setSpanCount(spanCount)
+                .horizontalSpacing(spacing)
+                .build();
+        recyclerView.addItemDecoration(decor);
+    }
+
+    public void bind(List<GraphicCardBean> beans, String cardTitle) {
+        // 标题
+        TextView titleView = binding.tvTitle;
+        if (TextUtils.isEmpty(cardTitle)) {
+            titleView.setVisibility(View.GONE);
+        } else {
+            titleView.setVisibility(View.VISIBLE);
+            titleView.setText(cardTitle);
+        }
+
+        // 适配器
         if (adapter == null) {
             adapter = new GraphicLGridCardAdapter(beans);
+            binding.recyclerLgc.setAdapter(adapter);
         } else {
             adapter.setData(beans);
         }
-        if (titleViewRef == null) {
-            return;
-        }
-        TextView textView = titleViewRef.get();
-        if (textView == null) {
-            return;
-        }
-        if (TextUtils.isEmpty(cardTitle)) {
-            textView.setVisibility(View.GONE);
-        } else {
-            textView.setVisibility(View.VISIBLE);
-            textView.setText(cardTitle);
-        }
     }
 
-    public void show() {
-        if (recyclerViewRef == null) {
-            return;
-        }
-        RecyclerView recyclerView = recyclerViewRef.get();
-        if (recyclerView == null) {
-            return;
-        }
-        GridLayoutManager layoutManager = new GridLayoutManager(recyclerView.getContext(), spanCount);
-        recyclerView.setLayoutManager(layoutManager);
-        recyclerView.setHasFixedSize(true);
-        if (adapter == null) {
-            adapter = new GraphicLGridCardAdapter(null);
-        }
-        recyclerView.setAdapter(adapter);
-        if (spacingBuilder != null) {
-            if (decor == null) {
-                decor = spacingBuilder.build();
-            }
-            recyclerView.removeItemDecoration(decor);
-            recyclerView.addItemDecoration(decor);
-        }
+    public void release() {
+        binding.recyclerLgc.setAdapter(null);
+        adapter = null;
     }
 
     public static class Creator implements CardCreator {
         @Override
         public BaseViewHolder<?> create(@NonNull ViewGroup parent, LifecycleOwner lifecycleOwner) {
-            CardGraphicLGridBinding binding = CardGraphicLGridBinding.inflate(
-                LayoutInflater.from(parent.getContext()), parent, false);
-            return new GraphicLGridCardHolder(binding);
-        }
-    }
-
-    public static class Builder {
-        private RecyclerView recyclerView;
-
-        private TextView titleView;
-
-        private int spanCount;
-
-        private GridDecoration.Builder spacingBuilder;
-
-        /**
-         * 设置卡片内容布局控件
-         *
-         * @param recyclerView RecyclerView
-         * @return Builder
-         */
-        public GraphicLGridCard.Builder setRecyclerView(RecyclerView recyclerView) {
-            this.recyclerView = recyclerView;
-            return this;
-        }
-
-        /**
-         * 设置卡片标题控件
-         *
-         * @param titleView TextView
-         * @return Builder
-         */
-        public GraphicLGridCard.Builder setTitleView(TextView titleView) {
-            this.titleView = titleView;
-            return this;
-        }
-
-        /**
-         * 设置卡片列数
-         *
-         * @param spanCount 列数
-         * @return Builder
-         */
-        public GraphicLGridCard.Builder setSpanCount(int spanCount) {
-            this.spanCount = spanCount;
-            return this;
-        }
-
-        /**
-         * 设置间距Builder
-         *
-         * @param spacingBuilder GridDecoration.Builder
-         * @return Builder
-         */
-        public GraphicLGridCard.Builder setSpacingBuilder(GridDecoration.Builder spacingBuilder) {
-            this.spacingBuilder = spacingBuilder;
-            return this;
-        }
-
-        public GraphicLGridCard create() {
-            if (this.recyclerView == null) {
-                throw new UnsupportedOperationException(
-                    "recyclerView is null, call setRecyclerView first.");
-            }
-            GraphicLGridCard wrapper = new GraphicLGridCard();
-            wrapper.recyclerViewRef = new WeakReference<>(this.recyclerView);
-            wrapper.titleViewRef = new WeakReference<>(this.titleView);
-            if (this.spanCount > 0) {
-                wrapper.spanCount = this.spanCount;
-            } else {
-                int column = this.recyclerView.getResources().getInteger(R.integer.ajstudy_column_count);
-                wrapper.spanCount = column == Constant.Grid.COLUMN_DEFAULT ? Constant.Pln.DEF_4 :
-                    (column == Constant.Grid.COLUMN_8 ? Constant.Pln.DEF_8 : Constant.Pln.DEF_12);
-            }
-            if (this.spacingBuilder != null) {
-                wrapper.spacingBuilder = spacingBuilder;
-                wrapper.spacingBuilder.setSpanCount(wrapper.spanCount);
-            }
-            return wrapper;
-        }
-    }
-
-    /**
-     * 释放资源
-     * 页面onDestroyView时调用
-     */
-    public void release() {
-        if (recyclerViewRef != null) {
-            RecyclerView recyclerView = recyclerViewRef.get();
-            if (recyclerView != null) {
-                recyclerView.setAdapter(null);
-                recyclerView.setLayoutManager(null);
-                recyclerView.removeItemDecoration(decor);
-                recyclerViewRef.clear();
-            }
-            recyclerViewRef = null;
-        }
-        decor = null;
-        if (adapter != null) {
-            adapter = null;
+            CardGraphicLGridBinding b = CardGraphicLGridBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
+            return new GraphicLGridCardHolder(b);
         }
     }
 }

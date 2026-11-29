@@ -14,42 +14,25 @@ import com.qiufengguang.ajstudy.global.GlobalApp;
 import com.qiufengguang.ajstudy.router.AppNavigator;
 
 /**
- * 简单用户卡片的ViewHolder
+ * 简单用户卡片的 ViewHolder
+ * [架构优化]：仅作为视图持有者，逻辑委托给 SimpleUserCard 组件
  *
  * @author qiufengguang
  * @since 2026/1/31 1:24
  */
 public class SimpleUserCardHolder extends BaseViewHolder<CardSimpleUserBinding> {
 
-    private SimpleUserCard card;
-
     public SimpleUserCardHolder(@NonNull CardSimpleUserBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new SimpleUserCard.Builder()
-            .setBinding(binding)
-            .setListener(SimpleUserCardHolder.this::onItemClick)
-            .create();
-        card.show();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-        if (data == null || data.getData() == null || data.isCollection()
-            || data.getLayoutId() != SimpleUserCard.LAYOUT_ID) {
+        if (data == null || !(data.getData() instanceof User user)) {
             return;
         }
-        if (card == null) {
-            initCard();
-        }
-        User user = (User) data.getData();
-        card.setData(user);
+
+        SimpleUserCard.bind(binding, user, this::onItemClick);
     }
 
     private void onItemClick(Context context, User user) {
@@ -62,10 +45,7 @@ public class SimpleUserCardHolder extends BaseViewHolder<CardSimpleUserBinding> 
 
     @Override
     public void cleanup() {
-        if (card != null) {
-            card.release();
-            card = null;
-        }
+        binding.getRoot().setOnClickListener(null);
         super.cleanup();
     }
 }

@@ -169,15 +169,41 @@ public final class AppNavigator {
             case Router.PAGE_ID.ARTICLE_DETAIL:
                 startArticleActivity(context, args);
                 break;
+            // 二级页三种样式都走二级页 Activity
+            case Router.PAGE_ID.SECOND_LIST:
             case Router.PAGE_ID.SECOND_GRID:
             case Router.PAGE_ID.SECOND_STAGGERED:
                 args.putString(Router.EXTRA_ID, pageId);
                 startSecondActivity(context, args);
                 break;
             default:
-                Log.w(TAG, "jumpTo: The jump page pointed to by detailId does not exist.");
+                Log.w(TAG, "jumpTo: The jump page pointed to by detailId does not exist: pageId=" + pageId);
                 break;
         }
+    }
+
+    /**
+     * 工具方法：根据 {@code pageStyle} 字符串判断一级页应使用哪种布局。
+     *
+     * <p>当前一级页（home/knowHow/me）通过 BottomNavigation 直接发 URI 调服务端，
+     * 不走 detailId 协议。客户端拿到 JSON 后根据业务约定（home=grid / knowHow=staggered / me=list）
+     * 选择布局。本方法为将来从配置中心读取样式留扩展点。
+     */
+    @NonNull
+    public static String getFirstPageStyleByUri(@Nullable String pageUri) {
+        if (TextUtils.isEmpty(pageUri)) {
+            return "grid";
+        }
+        if (pageUri.endsWith("/home") || pageUri.endsWith("home")) {
+            return "grid";
+        }
+        if (pageUri.endsWith("/knowHow") || pageUri.endsWith("knowHow")) {
+            return "staggered";
+        }
+        if (pageUri.endsWith("/me") || pageUri.endsWith("me")) {
+            return "list";
+        }
+        return "grid";
     }
 
     // ==================== 业务页面专用跳转方法 ====================

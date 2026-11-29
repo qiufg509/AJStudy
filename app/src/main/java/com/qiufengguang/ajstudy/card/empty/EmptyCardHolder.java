@@ -7,37 +7,20 @@ import com.qiufengguang.ajstudy.data.base.LayoutData;
 import com.qiufengguang.ajstudy.databinding.CardEmptyBinding;
 
 /**
- * 空卡（高度自适应）的ViewHolder
+ * 空卡（高度自适应）的 ViewHolder
+ * [架构优化]：仅作为视图持有者，无状态逻辑
  *
  * @author qiufengguang
  * @since 2026/2/24 18:53
  */
 public class EmptyCardHolder extends BaseViewHolder<CardEmptyBinding> {
 
-    private EmptyCard card;
-
     public EmptyCardHolder(@NonNull CardEmptyBinding binding) {
         super(binding);
     }
 
     @Override
-    public void initCard() {
-        if (card != null) {
-            return;
-        }
-        card = new EmptyCard.Builder().create();
-    }
-
-    @Override
     public void bind(LayoutData<?> data) {
-    }
-
-
-    @Override
-    public void cleanup() {
-        if (card != null) {
-            card = null;
-        }
-        super.cleanup();
+        // 空卡无需绑定逻辑
     }
 }
